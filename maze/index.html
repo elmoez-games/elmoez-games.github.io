@@ -107,6 +107,33 @@ f{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI"
   border-radius:12px;box-shadow:3px 3px 0 var(--ink)}
 .buy.off{background:var(--paper2);color:#7a6f63;box-shadow:none}
 
+/* ---------- turn buttons, weapon panel, door banner ---------- */
+.turnpad{position:absolute;left:14px;bottom:calc(30vh + 76px + env(safe-area-inset-bottom));
+  display:flex;gap:10px;direction:ltr}
+.turnbtn{width:58px;height:58px;border-radius:50%;background:rgba(244,236,221,.94);border:3px solid #0B0E13;
+  display:grid;place-items:center;box-shadow:3px 3px 0 #0B0E13;touch-action:none}
+.turnbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0B0E13}
+.wpanel{position:absolute;left:12px;top:calc(56px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:5px;
+  background:rgba(14,17,22,.55);border:2.5px solid rgba(244,236,221,.32);border-radius:12px;padding:6px 7px}
+.wstrip{display:flex;gap:5px}
+.wslot{width:34px;height:30px;display:grid;place-items:center;border-radius:8px;background:rgba(244,236,221,.16);
+  border:2px solid transparent}
+.wslot.on{background:var(--paper);border-color:var(--gold)}
+.wslot.locked{opacity:.4}
+.ammo{display:flex;align-items:center;gap:6px}
+.acells{display:flex;gap:2px}
+.ac{width:6px;height:10px;border-radius:2px;background:rgba(244,236,221,.22)}
+.ac.on{background:var(--gold)}
+.ammo b{font-size:11.5px;font-weight:700;color:var(--paper);min-width:14px;text-align:center}
+.ammo.off{opacity:.45}
+.doorbanner{position:absolute;left:50%;top:44%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;
+  background:var(--gold);color:var(--ink);font-size:14.5px;font-weight:700;padding:8px 14px;border:3px solid var(--ink);
+  border-radius:999px;box-shadow:4px 4px 0 var(--ink);animation:dbob 1.5s ease-in-out infinite;white-space:nowrap}
+@keyframes dbob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-7px)}}
+.itico{display:inline-grid;place-items:center;width:30px;height:26px;margin-left:8px;border-radius:7px;
+  background:var(--paper2);border:2px solid var(--ink);vertical-align:-6px}
+.desk .turnpad{bottom:calc(22px + env(safe-area-inset-bottom))}
+
 </style>
 </head>
 <body>
@@ -174,7 +201,7 @@ function sfx(k){
 /* ---------------- the map: hand-built, fixed ---------------- */
 var MAP=[
 "###################",
-"#S................#",
+"#S.D..............#",
 "####...####...###.#",
 "####...####...###D#",
 "#################.#",
@@ -220,7 +247,8 @@ var AMMO_PRICE=30, AMMO_PACK=6, COIN_PER_ANSWER=100;
 var FIRE={next:0, anim:-9999, w:'fist', flash:0};
 var FROZEN=null;   /* test hook: pin a weapon-animation frame for stills */
 var COARSE=(function(){ try{ return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window); }catch(e){ return false; } })();
-var STICK={x:0.055, y:0.70, drag:false, id:null, steer:false, ox:0, oy:0, kx:0, ky:0, vx:0, vy:0};
+var TURN={dir:0,id:null};
+var STICK={x:0.20, y:0.70, drag:false, id:null, steer:false, ox:0, oy:0, kx:0, ky:0, vx:0, vy:0};
 
 /* ---------------- state ---------------- */
 var S={opened:{}, health:3, alarm:0, wrongs:0, catches:0, t0:0, doorsOpened:0,
@@ -300,7 +328,7 @@ function closeQuestion(){ Q=null; PAUSED=false; renderUI(); }
 /* ---------------- interaction ---------------- */
 function facingDoor(){
   var fx=Math.cos(P.a), fy=Math.sin(P.a);
-  for(var d=0.35; d<=1.6; d+=0.15){
+  for(var d=0.35; d<=2.4; d+=0.15){
     var cx=Math.floor(P.x+fx*d), cy=Math.floor(P.y+fy*d);
     var door=doorAt(cx,cy);
     if(door && !S.opened[door.id]) return door;
@@ -393,8 +421,16 @@ function makeTextures(){
       px(x,15+i*15,2,1,60,'rgba(0,0,0,0.28)');
     }
     px(x,0,0,64,3,'#3E2810'); px(x,0,61,64,3,'#3E2810');
-    px(x,4,26,56,5,'#C9A227'); px(x,4,26,56,1,'#F0D26A');
-    px(x,26,24,6,10,'#2A1C0C');
+    /* iron strap with rivets */
+    px(x,2,26,60,9,'#6C7684'); px(x,2,26,60,2,'#9AA5B4'); px(x,2,33,60,2,'#3B424C');
+    px(x,6,28,4,4,'#CBD5E1'); px(x,54,28,4,4,'#CBD5E1');
+    /* brass key plate and keyhole */
+    px(x,25,21,15,21,'#B8912A'); px(x,25,21,15,2,'#F0D26A');
+    px(x,25,40,15,2,'#8A6A18');
+    px(x,30,27,5,5,'#241A0C'); px(x,31,31,3,7,'#241A0C');
+    /* dark iron frame on the door edges */
+    px(x,0,0,4,64,'#454C57'); px(x,60,0,4,64,'#454C57');
+    px(x,4,0,1,64,'#6E7885'); px(x,59,0,1,64,'#2C323A');
   });
 }
 function makeSprites(){
@@ -533,7 +569,8 @@ function updatePlayer(dt){
   var turn=0;
   if(KEY.ArrowLeft) turn-=1; if(KEY.ArrowRight) turn+=1;
   if(TOUCH.turn) turn+=TOUCH.turn;
-  P.a+=turn*2.1*dt;
+  if(TURN.dir) turn+=TURN.dir;
+  P.a+=turn*2.4*dt;
   if(Math.hypot(P.x-EXIT.x,P.y-EXIT.y)<0.75) win();
 }
 function updateGuards(dt){
@@ -594,6 +631,23 @@ function heartIcon(full){
 function sndIcon(){ return MUTE
   ? '<svg viewBox="0 0 24 24" width="17" height="17"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#0E1116"/><path d="M16 9l5 6M21 9l-5 6" stroke="#0E1116" stroke-width="2.2" stroke-linecap="round"/></svg>'
   : '<svg viewBox="0 0 24 24" width="17" height="17"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#0E1116"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" stroke="#0E1116" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>'; }
+var WEPICON={
+  fist:'<svg viewBox="0 0 24 24" width="21" height="21"><path d="M4 11h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#E9BB8E" stroke="#0E1116" stroke-width="2"/><path d="M5 11V8.4a1.7 1.7 0 0 1 3.4 0V11M8.4 11V7.6a1.7 1.7 0 0 1 3.4 0V11M11.8 11V8.2a1.7 1.7 0 0 1 3.4 0V11" fill="#E9BB8E" stroke="#0E1116" stroke-width="1.9"/><path d="M15.4 11V9.6a1.6 1.6 0 0 1 3.2 0V11" fill="#E9BB8E" stroke="#0E1116" stroke-width="1.9"/></svg>',
+  blade:'<svg viewBox="0 0 24 24" width="21" height="21"><path d="M13.5 2.5l7 7-9.5 9.5-4 1 1-4z" fill="#CBD6E4" stroke="#0E1116" stroke-width="2" stroke-linejoin="round"/><path d="M8.6 16.4l-5.1 5.1" stroke="#8A6534" stroke-width="4.4" stroke-linecap="round"/></svg>',
+  gun:'<svg viewBox="0 0 24 24" width="21" height="21"><path d="M2 6.5h15l4 4v2.2h-9.4l-.9 3.6-1 4.2H6.2l1-4.2.8-3.6H2z" fill="#3E4757" stroke="#0E1116" stroke-width="2" stroke-linejoin="round"/><path d="M8.2 12.7h6.4" stroke="#AEBBCB" stroke-width="1.6"/></svg>'
+};
+function ammoGauge(){
+  var cap=12, n=Math.min(S.ammo,cap), cells='';
+  for(var i=0;i<cap;i++) cells+='<span class="ac'+(i<n?' on':'')+'"></span>';
+  return '<div class="ammo'+(S.weapons.gun?'':' off')+'"><div class="acells">'+cells+'</div><b>'+pgv(S.ammo)+'</b></div>';
+}
+function weaponPanel(){
+  var tiles=['fist','blade','gun'].map(function(k){
+    var owned=!!S.weapons[k];
+    return '<span class="wslot'+(S.cur===k?' on':'')+(owned?'':' locked')+'" title="'+esc(WEP[k].name)+'">'+WEPICON[k]+'</span>';
+  }).join('');
+  return '<div class="wpanel"><div class="wstrip">'+tiles+'</div>'+ammoGauge()+'</div>';
+}
 function hudHTML(){
   if(VIEW!=='play') return '';
   var hearts=''; for(var i=0;i<3;i++) hearts+=heartIcon(i<S.health);
@@ -601,17 +655,22 @@ function hudHTML(){
   return '<div class="hud">'+
     '<div class="hhearts">'+hearts+'</div>'+
     '<div class="hcoin">'+pgv(S.coins)+'</div>'+
-    '<div class="hdoor">أبواب '+pgv(S.doorsOpened)+' / '+pgv(DOORS.length)+'</div>'+
+    '<div class="hdoor">أبواب '+pgv(S.doorsOpened+' / '+DOORS.length)+'</div>'+
     '<div class="halarm"><i style="width:'+Math.round(S.alarm)+'%"></i><span>إنذار</span></div>'+
     '</div>'+
-    (door?'<button class="openbtn" data-act="open">افتح الباب</button>':'')+
+    weaponPanel()+
+    (door?'<button class="doorbanner" data-act="open"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="8" cy="8" r="4.2" fill="none" stroke="#0E1116" stroke-width="2.4"/><path d="M11.2 11.2l8 8M16.4 16.4l3.2-3.2M13.4 13.4l3.2-3.2" stroke="#0E1116" stroke-width="2.4" stroke-linecap="round"/></svg><span>جاوب عشان تحصل على المفتاح</span></button>':'')+
     '<div class="cross"></div>'+
     (COARSE?'<div class="stick" id="stick" style="left:calc('+(STICK.x*100).toFixed(2)+'vw - 58px);top:calc('+(STICK.y*100).toFixed(2)+'vh - 58px)">'+
       '<div class="knob" id="knob" style="transform:translate('+Math.round(STICK.kx)+'px,'+Math.round(STICK.ky)+'px)"></div></div>':'')+
     '<div class="rightpad">'+
-      '<button class="wepbtn" data-act="wep">'+esc(WEP[S.cur].name)+(S.cur==='gun'?' · '+pgv(S.ammo):'')+'</button>'+
+      '<button class="wepbtn" data-act="wep">تبديل السلاح</button>'+
       '<button class="firebtn" data-act="fire">اضرب</button>'+
       '<button class="buybtn" data-act="shop">بازار · '+pgv(S.coins)+'</button>'+
+    '</div>'+
+    '<div class="turnpad">'+
+      '<button class="turnbtn" data-act="turnl" aria-label="لف لليسار"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M15 4L6 12l9 8z" fill="#0E1116"/></svg></button>'+
+      '<button class="turnbtn" data-act="turnr" aria-label="لف لليمين"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 4l9 8-9 8z" fill="#0E1116"/></svg></button>'+
     '</div>';
 }
 function qHTML(){
@@ -648,7 +707,7 @@ function shopHTML(){
   var rows='';
   ['blade','gun'].forEach(function(k){
     var w=WEP[k], owned=!!S.weapons[k], can=S.coins>=w.price;
-    rows+='<div class="item'+(owned?' owned':'')+'"><div class="it">'+esc(w.name)+'</div>'+
+    rows+='<div class="item'+(owned?' owned':'')+'"><div class="it"><span class="itico">'+WEPICON[k]+'</span>'+esc(w.name)+'</div>'+
       '<div class="idesc">'+(k==='blade'?'مدى قريب، ضربتين ويسقط الحارس.':'مدى بعيد في السرداب — رصاصة واحدة تكفي.')+'</div>'+
       (owned?'<div class="iown">معاك</div>':'<button class="buy'+(can?'':' off')+'" data-act="buy" data-k="'+k+'">'+pgv(w.price)+' عملة</button>')+'</div>';
   });
@@ -668,7 +727,7 @@ function startHTML(){
     '<p class="sub">إنت السجين. الأبواب مقفولة بأسئلة — كل باب بتفتحه بسؤال صح، والغلط بيشغّل الإنذار '+
     'والحراس بيجروا عليك. اوصل للباب الأخير في آخر السرداب.</p>'+
     '<button class="big" data-act="play">ابدأ الهروب</button>'+
-    '<div class="mini keys">'+(COARSE?'إيدك الشمال على العصاية تمشي · إيدك اليمين على الشاشة تلفّ · زرار «اضرب» و«افتح الباب»':'W S تمشي، A D تميل، حرّك الماوس تلفّ، كليك يضرب، E يفتح الباب')+'</div>'+
+    '<div class="mini keys">'+(COARSE?'الشمال على العصاية تمشي · اليمين على الشاشة تلفّ أو بالزرارين اللي تحت · «تبديل السلاح» يغيّر السلاح · ولما تشوف باب اضغط الرسالة وجاوب':'W S تمشي، A D تميل، حرّك الماوس تلفّ، كليك يضرب، E يفتح الباب')+'</div>'+
     (PACKWARN.length?'<div class="packwarn">'+PACKWARN[0]+'</div>':'')+
   '</div></div>';
 }
@@ -751,8 +810,9 @@ function bindInput(){
       return;
     }
     if(STICK.drag && e.pointerId===STICK.id){
-      STICK.x=clamp((e.clientX-STICK.ox)/window.innerWidth,0.10,0.90);
-      STICK.y=clamp((e.clientY-STICK.oy)/window.innerHeight,0.30,0.92);
+      var padX=(58+12)/window.innerWidth;
+      STICK.x=clamp((e.clientX-STICK.ox)/window.innerWidth,padX,1-padX);
+      STICK.y=clamp((e.clientY-STICK.oy)/window.innerHeight,0.22,0.90);
       var st=$('stick'); if(st){ st.style.left='calc('+(STICK.x*100).toFixed(2)+'vw - 58px)'; st.style.top='calc('+(STICK.y*100).toFixed(2)+'vh - 58px)'; }
       return;
     }
@@ -778,6 +838,19 @@ function bindInput(){
       if(performance.now()-TOUCH.startT<280 && Math.abs(e.clientX-TOUCH.startX)<16) interact();
     }
   });
+  function turnStart(e){
+    var t=e.target && e.target.closest ? e.target.closest('.turnbtn') : null;
+    if(!t) return;
+    if(VIEW!=='play'||PAUSED) return;
+    TURN.dir=(t.getAttribute('data-act')==='turnl')?-1:1; TURN.id=e.pointerId;
+  }
+  function turnEnd(e){
+    if(TURN.id!==null && e.pointerId===TURN.id){ TURN.dir=0; TURN.id=null; }
+  }
+  window.addEventListener('pointerdown', turnStart);
+  window.addEventListener('pointerup', turnEnd);
+  window.addEventListener('pointercancel', turnEnd);
+  window.addEventListener('blur', function(){ TURN.dir=0; TURN.id=null; });
   window.addEventListener('resize', function(){ resize(); });
   var u=$('ui');
   u.addEventListener('click', function(e){
@@ -812,7 +885,7 @@ function syncHud(){
   if(hudCache.doors!==S.doorsOpened){
     hudCache.doors=S.doorsOpened;
     var hd=u.querySelector('.hdoor');
-    if(hd) hd.innerHTML='أبواب '+pgv(S.doorsOpened)+' / '+pgv(DOORS.length);
+    if(hd) hd.innerHTML='أبواب '+pgv(S.doorsOpened+' / '+DOORS.length);
   }
   var d=facingDoor();
   var key=d?d.id:-1;
@@ -840,6 +913,7 @@ function boot(){
   PACK=PACKS[0]||{regions:[]};
   PACKWARN=slotAudit(PACK);
   if(PACKWARN.length) console.warn('PACK SLOT WARNINGS:',PACKWARN);
+  if(!COARSE) document.documentElement.classList.add('desk');
   resize(); makeSprites(); makeTextures(); loadSave();
   try{ var st=JSON.parse(localStorage.getItem('maze:stick')||'null'); if(st){ STICK.x=st.x; STICK.y=st.y; } }catch(e){}
   resetLevel(true); PAUSED=true; VIEW='start';
@@ -932,436 +1006,6 @@ function buy(kind){
   S.coins-=w.price; S.weapons[kind]=1; S.cur=kind; saveGame(); sfx('buy'); toast(w.name+' بقى في إيدك'); renderUI();
 }
 
-
-/* ---------------- movement + guards ---------------- */
-var INV=0;
-function freeAt(x,y){
-  var r=0.24;
-  return !isWall(Math.floor(x-r),Math.floor(y-r)) && !isWall(Math.floor(x+r),Math.floor(y-r)) &&
-         !isWall(Math.floor(x-r),Math.floor(y+r)) && !isWall(Math.floor(x+r),Math.floor(y+r));
-}
-function los(x0,y0,x1,y1){
-  var dx=x1-x0, dy=y1-y0, d=Math.hypot(dx,dy), steps=Math.ceil(d/0.12);
-  for(var i=1;i<steps;i++){
-    var t=i/steps;
-    if(isWall(Math.floor(x0+dx*t),Math.floor(y0+dy*t))) return false;
-  }
-  return true;
-}
-function updatePlayer(dt){
-  var f=0,s=0;
-  if(KEY.w) f+=1; if(KEY.s) f-=1;
-  if(KEY.d) s+=1; if(KEY.a) s-=1;
-  if(STICK.steer){ f+=clamp(-STICK.ky/40,-1,1); s+=clamp(STICK.kx/40,-1,1); }
-  var sp=2.5*dt;
-  var dx=Math.cos(P.a), dy=Math.sin(P.a);
-  var mx=(dx*f - dy*s), my=(dy*f + dx*s);
-  var len=Math.hypot(mx,my);
-  if(len>1){ mx/=len; my/=len; }
-  var nx=P.x+mx*sp, ny=P.y+my*sp;
-  if(freeAt(nx,P.y)) P.x=nx;
-  if(freeAt(P.x,ny)) P.y=ny;
-  var turn=0;
-  if(KEY.ArrowLeft) turn-=1; if(KEY.ArrowRight) turn+=1;
-  if(TOUCH.turn) turn+=TOUCH.turn;
-  P.a+=turn*2.1*dt;
-  if(Math.hypot(P.x-EXIT.x,P.y-EXIT.y)<0.75) win();
-}
-function updateGuards(dt){
-  if(window.__freezeGuards) return;
-  var range=5+S.alarm/100*4.5;
-  for(var i=0;i<GS.length;i++){
-    var g=GS[i];
-    if(g.down) continue;
-    var d=Math.hypot(P.x-g.x,P.y-g.y);
-    var see=(d<range && los(g.x,g.y,P.x,P.y));
-    var chase=see && (S.alarm>12 || d<3.2);
-    g.mode=chase?'chase':'patrol';
-    var tx,ty;
-    if(chase){ tx=P.x; ty=P.y; }
-    else {
-      var wp=g.path[g.i]; tx=wp.x; ty=wp.y;
-      if(Math.hypot(tx-g.x,ty-g.y)<0.18){ g.i=(g.i+1)%g.path.length; }
-    }
-    var vx=tx-g.x, vy=ty-g.y, l=Math.hypot(vx,vy)||1;
-    var sp=(chase?(1.5+S.alarm/100*1.3):1.0)*dt;
-    var nx=g.x+vx/l*sp, ny=g.y+vy/l*sp;
-    if(freeAt(nx,g.y)) g.x=nx;
-    if(freeAt(g.x,ny)) g.y=ny;
-    if(d<0.6) hitPlayer();
-  }
-}
-function hitPlayer(){
-  var now=performance.now();
-  if(now<INV) return;
-  INV=now+1900;
-  S.health--; S.catches++; S.alarm=Math.min(100,S.alarm+20); sfx('hit');
-  if(S.health<=0){
-    S.health=3; P.x=START.x; P.y=START.y; P.a=0; S.alarm=0;
-    toast('أمسكوا بك. رجعت لزنزانتك — والأبواب اللي فتحتها فضلت مفتوحة.');
-  } else {
-    var back=lastDoorPos(); P.x=back.x; P.y=back.y;
-    toast('حارس لمسك. رجعت لآخر باب فتحته.');
-  }
-  renderUI();
-}
-function lastDoorPos(){
-  var best=null;
-  DOORS.forEach(function(d){ if(S.opened[d.id] && (!best||d.id>best.id)) best=d; });
-  if(!best) return {x:START.x,y:START.y};
-  return {x:best.x+0.5,y:best.y+0.5};
-}
-function win(){
-  if(VIEW==='win') return;
-  VIEW='win'; PAUSED=true; sfx('win');
-  S.time=Math.round((performance.now()-S.t0)/1000);
-  renderUI();
-}
-
-/* ---------------- UI ---------------- */
-function heartIcon(full){
-  return '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 21s-7-4.6-7-9.6A4.4 4.4 0 0 1 12 8a4.4 4.4 0 0 1 7 3.4C19 16.4 12 21 12 21z" fill="'+(full?'#E4572E':'#3A4048')+'" stroke="#0E1116" stroke-width="2"/></svg>';
-}
-function sndIcon(){ return MUTE
-  ? '<svg viewBox="0 0 24 24" width="17" height="17"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#0E1116"/><path d="M16 9l5 6M21 9l-5 6" stroke="#0E1116" stroke-width="2.2" stroke-linecap="round"/></svg>'
-  : '<svg viewBox="0 0 24 24" width="17" height="17"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#0E1116"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" stroke="#0E1116" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>'; }
-function hudHTML(){
-  if(VIEW!=='play') return '';
-  var hearts=''; for(var i=0;i<3;i++) hearts+=heartIcon(i<S.health);
-  var door=facingDoor();
-  return '<div class="hud">'+
-    '<div class="hhearts">'+hearts+'</div>'+
-    '<div class="hcoin">'+pgv(S.coins)+'</div>'+
-    '<div class="hdoor">أبواب '+pgv(S.doorsOpened)+' / '+pgv(DOORS.length)+'</div>'+
-    '<div class="halarm"><i style="width:'+Math.round(S.alarm)+'%"></i><span>إنذار</span></div>'+
-    '</div>'+
-    (door?'<button class="openbtn" data-act="open">افتح الباب</button>':'')+
-    '<div class="cross"></div>'+
-    (COARSE?'<div class="stick" id="stick" style="left:calc('+(STICK.x*100).toFixed(2)+'vw - 58px);top:calc('+(STICK.y*100).toFixed(2)+'vh - 58px)">'+
-      '<div class="knob" id="knob" style="transform:translate('+Math.round(STICK.kx)+'px,'+Math.round(STICK.ky)+'px)"></div></div>':'')+
-    '<div class="rightpad">'+
-      '<button class="wepbtn" data-act="wep">'+esc(WEP[S.cur].name)+(S.cur==='gun'?' · '+pgv(S.ammo):'')+'</button>'+
-      '<button class="firebtn" data-act="fire">اضرب</button>'+
-      '<button class="buybtn" data-act="shop">بازار · '+pgv(S.coins)+'</button>'+
-    '</div>';
-}
-function qHTML(){
-  if(!Q) return '';
-  var letters=['أ','ب','ج','د','هـ'];
-  var opts=Q.order.map(function(oi,di){
-    var o=Q.q.options[oi]||{};
-    var cls='opt';
-    if(Q.revealed) cls+= o.ok?' correct':(oi===Q.picked?' wrong':' dim');
-    return '<button class="'+cls+'" data-act="ans" data-i="'+oi+'"'+(Q.revealed?' disabled':'')+'>'+
-      '<span class="ltr">'+letters[di]+'</span><span class="tx">'+rich(o.t)+'</span></button>';
-  }).join('');
-  var fb='';
-  if(Q.revealed){
-    var chosen=Q.q.options[Q.picked]||{}, right=Q.q.options[correctIndex(Q.q)]||{};
-    var st=Q.q.study||{}, pg=st.page||Q.item.pages||'';
-    var book=(pg||st.section)?'<div class="book">راجع في الكتاب: '+(pg?'<b>ص '+pgv(pg)+'</b> ':'')+(st.section?rich(st.section):'')+'</div>':'';
-    fb = chosen.ok
-      ? '<div class="fb ok"><div class="hd">صح — الباب اتفتح</div>'+
-        '<div class="why"><b>ليه؟</b> '+rich(Q.q.why)+'</div>'+book+
-        '<button class="big" data-act="cont">ادخل</button></div>'
-      : '<div class="fb no"><div class="hd">مش دي — الإنذار اشتغل</div>'+
-        '<div class="mis"><b>اللي اخترته معناه:</b> '+rich(chosen.why||'')+'</div>'+
-        '<div class="why"><b>الصح: '+rich(right.t)+'</b><br>'+rich(Q.q.why)+'</div>'+book+
-        '<button class="big" data-act="cont">جرّب تاني</button></div>';
-  }
-  return '<div class="veil"><div class="qcard'+(Q.revealed?' revealed':'')+'">'+
-    '<div class="qhead"><span class="qtag">باب مقفول</span><span class="qcastle">'+esc(Q.item.region||'')+'</span></div>'+
-    '<div class="stem">'+rich(Q.q.stem)+'</div>'+opts+fb+
-    (Q.revealed?'':'<div class="qtip">الإجابة الصح بتفتح الباب · الغلط بيعلّي الإنذار</div>')+
-  '</div></div>';
-}
-function shopHTML(){
-  var rows='';
-  ['blade','gun'].forEach(function(k){
-    var w=WEP[k], owned=!!S.weapons[k], can=S.coins>=w.price;
-    rows+='<div class="item'+(owned?' owned':'')+'"><div class="it">'+esc(w.name)+'</div>'+
-      '<div class="idesc">'+(k==='blade'?'مدى قريب، ضربتين ويسقط الحارس.':'مدى بعيد في السرداب — رصاصة واحدة تكفي.')+'</div>'+
-      (owned?'<div class="iown">معاك</div>':'<button class="buy'+(can?'':' off')+'" data-act="buy" data-k="'+k+'">'+pgv(w.price)+' عملة</button>')+'</div>';
-  });
-  rows+='<div class="item"><div class="it">طلقات</div><div class="idesc">'+pgv(AMMO_PACK)+' طلقة للمسدس.</div>'+
-    '<button class="buy'+(S.coins>=AMMO_PRICE?'':' off')+'" data-act="buy" data-k="ammo">'+pgv(AMMO_PRICE)+' عملة</button></div>';
-  return '<div class="veil"><div class="card shop">'+
-    '<div class="qhead"><span class="qtag">البازار</span><span class="qcastle">'+pgv(S.coins)+' عملة</span></div>'+
-    rows+
-    '<div class="muted">الإجابة الصح بتدفع '+pgv(COIN_PER_ANSWER)+' عملة وبتوقّع حارس من غير رصاصة. الرصاص بفلوس.</div>'+
-    '<button class="big" data-act="closeshop">رجوع للسرداب</button>'+
-  '</div></div>';
-}
-function startHTML(){
-  return '<div class="veil startveil"><div class="start">'+
-    '<div class="kicker">'+esc(PACK.lesson||PACK.subtitle||'علوم')+'</div>'+
-    '<h1 class="title">هارب من القلعة</h1>'+
-    '<p class="sub">إنت السجين. الأبواب مقفولة بأسئلة — كل باب بتفتحه بسؤال صح، والغلط بيشغّل الإنذار '+
-    'والحراس بيجروا عليك. اوصل للباب الأخير في آخر السرداب.</p>'+
-    '<button class="big" data-act="play">ابدأ الهروب</button>'+
-    '<div class="mini keys">'+(COARSE?'إيدك الشمال على العصاية تمشي · إيدك اليمين على الشاشة تلفّ · زرار «اضرب» و«افتح الباب»':'W S تمشي، A D تميل، حرّك الماوس تلفّ، كليك يضرب، E يفتح الباب')+'</div>'+
-    (PACKWARN.length?'<div class="packwarn">'+PACKWARN[0]+'</div>':'')+
-  '</div></div>';
-}
-function winHTML(){
-  return '<div class="veil"><div class="card clear">'+
-    '<div class="qtag">خرجت</div>'+
-    '<h2>طلعت من القلعة</h2>'+
-    '<div class="rows"><div><span>الوقت</span><b>'+pgv(S.time||0)+' ث</b></div>'+
-    '<div><span>أبواب فتحتها</span><b>'+pgv(S.doorsOpened)+'</b></div>'+
-    '<div><span>إجابات غلط</span><b>'+pgv(S.wrongs)+'</b></div></div>'+
-    '<div class="muted">'+(S.catches?('الحرس مسكك '+pgv(S.catches)+' مرة.'):'الحرس ما مسككش ولا مرة.')+'</div>'+
-    '<button class="big" data-act="again">العب تاني</button>'+
-  '</div></div>';
-}
-function renderUI(){
-  var u=$('ui'); if(!u) return;
-  var h='';
-  if(VIEW==='start') h=startHTML();
-  else if(VIEW==='win') h=winHTML();
-  else if(!SHOP) h=hudHTML();
-  if(SHOP) h+=shopHTML();
-  if(Q) h+=qHTML();
-  if(MSG.t && performance.now()<MSG.until) h+='<div class="toast">'+esc(MSG.t)+'</div>';
-  u.innerHTML=h;
-}
-
-/* ---------------- input ---------------- */
-var TOUCH={mv:null,turn:0,idL:null,idR:null,ox:0,oy:0,ox2:0,startX:0,startT:0};
-function bindInput(){
-  window.addEventListener('keydown', function(e){
-    var k=(e.key||'').toLowerCase();
-    if(k==='w'||e.key==='ArrowUp') KEY.w=true;
-    if(k==='s'||e.key==='ArrowDown') KEY.s=true;
-    if(k==='a') KEY.a=true;
-    if(k==='d') KEY.d=true;
-    if(e.key==='ArrowLeft') KEY.ArrowLeft=true;
-    if(e.key==='ArrowRight') KEY.ArrowRight=true;
-    if(k==='e'||k===' '){ interact(); e.preventDefault(); }
-    if(k==='f'){ fire(); e.preventDefault(); }
-    if(k==='q'){ cycleWeapon(); }
-    if(e.key==='Escape'&&Q){ closeQuestion(); }
-  });
-  window.addEventListener('keyup', function(e){
-    var k=(e.key||'').toLowerCase();
-    if(k==='w'||e.key==='ArrowUp') KEY.w=false;
-    if(k==='s'||e.key==='ArrowDown') KEY.s=false;
-    if(k==='a') KEY.a=false;
-    if(k==='d') KEY.d=false;
-    if(e.key==='ArrowLeft') KEY.ArrowLeft=false;
-    if(e.key==='ArrowRight') KEY.ArrowRight=false;
-  });
-  var el=$('cv');
-  el.addEventListener('pointerdown', function(e){
-    if(e.pointerType==='touch') return;
-    if(document.pointerLockElement===el){ fire(); return; }
-    try{ el.requestPointerLock && el.requestPointerLock(); }catch(err){}
-  });
-  window.addEventListener('mousemove', function(e){
-    if(document.pointerLockElement===el){ P.a+=(e.movementX||0)*0.0022; }
-  });
-  window.addEventListener('pointerdown', function(e){
-    if(e.pointerType!=='touch') return;
-    var t=e.target;
-    if(t && t.closest && t.closest('button')) return;
-    if(VIEW!=='play'||PAUSED) return;
-    if(t && t.id==='knob'){ STICK.steer=true; STICK.id=e.pointerId; STICK.kx=0; STICK.ky=0; return; }
-    if(t && t.id==='stick'){ STICK.drag=true; STICK.id=e.pointerId; STICK.ox=e.clientX-STICK.x*window.innerWidth; STICK.oy=e.clientY-STICK.y*window.innerHeight; return; }
-    if(e.clientX>window.innerWidth*0.45){
-      TOUCH.idR=e.pointerId; TOUCH.ox2=e.clientX; TOUCH.startX=e.clientX; TOUCH.startT=performance.now(); TOUCH.turn=0;
-    }
-  }, {passive:true});
-  window.addEventListener('pointermove', function(e){
-    if(e.pointerType!=='touch') return;
-    if(STICK.steer && e.pointerId===STICK.id){
-      var dx=e.clientX-(STICK.x*window.innerWidth), dy=e.clientY-(STICK.y*window.innerHeight);
-      var m=Math.hypot(dx,dy), lim=42;
-      if(m>lim){ dx=dx/m*lim; dy=dy/m*lim; }
-      STICK.kx=dx; STICK.ky=dy;
-      var kn=$('knob'); if(kn) kn.style.transform='translate('+Math.round(dx)+'px,'+Math.round(dy)+'px)';
-      return;
-    }
-    if(STICK.drag && e.pointerId===STICK.id){
-      STICK.x=clamp((e.clientX-STICK.ox)/window.innerWidth,0.10,0.90);
-      STICK.y=clamp((e.clientY-STICK.oy)/window.innerHeight,0.30,0.92);
-      var st=$('stick'); if(st){ st.style.left='calc('+(STICK.x*100).toFixed(2)+'vw - 58px)'; st.style.top='calc('+(STICK.y*100).toFixed(2)+'vh - 58px)'; }
-      return;
-    }
-    if(e.pointerId===TOUCH.idR){
-      var d=e.clientX-TOUCH.ox2; TOUCH.ox2=e.clientX;
-      TOUCH.turn=clamp(d/40,-1,1);
-    }
-  }, {passive:true});
-  window.addEventListener('pointerup', function(e){
-    if(STICK.steer && e.pointerId===STICK.id){
-      STICK.steer=false; STICK.id=null; STICK.kx=0; STICK.ky=0;
-      var kn=$('knob'); if(kn) kn.style.transform='translate(0,0)';
-      try{ localStorage.setItem('maze:stick',JSON.stringify({x:STICK.x,y:STICK.y})); }catch(err){}
-      return;
-    }
-    if(STICK.drag && e.pointerId===STICK.id){
-      STICK.drag=false; STICK.id=null;
-      try{ localStorage.setItem('maze:stick',JSON.stringify({x:STICK.x,y:STICK.y})); }catch(err){}
-      return;
-    }
-    if(e.pointerId===TOUCH.idR){
-      TOUCH.idR=null; TOUCH.turn=0;
-      if(performance.now()-TOUCH.startT<280 && Math.abs(e.clientX-TOUCH.startX)<16) interact();
-    }
-  });
-  window.addEventListener('resize', function(){ resize(); });
-  var u=$('ui');
-  u.addEventListener('click', function(e){
-    var el2=e.target.closest?e.target.closest('[data-act]'):null;
-    if(!el2) return;
-    var a=el2.getAttribute('data-act');
-    if(a==='play'){ if(ac()&&AC.state==='suspended') AC.resume(); resetLevel(true); renderUI(); }
-    else if(a==='ans'){ answerQ(parseInt(el2.getAttribute('data-i'),10)); }
-    else if(a==='cont'){ closeQuestion(); }
-    else if(a==='open'){ interact(); }
-    else if(a==='mute'){ MUTE=!MUTE; renderUI(); }
-    else if(a==='fire'){ fire(); }
-    else if(a==='wep'){ cycleWeapon(); }
-    else if(a==='shop'){ SHOP=true; PAUSED=true; renderUI(); }
-    else if(a==='closeshop'){ SHOP=false; PAUSED=false; renderUI(); }
-    else if(a==='buy'){ buy(el2.getAttribute('data-k')); }
-    else if(a==='again'){ resetLevel(false); renderUI(); }
-  });
-}
-
-/* ---------------- loop ---------------- */
-var lastT=0, hudCache={hp:-1,doors:-1,alarm:-1,door:undefined};
-function syncHud(){
-  var u=$('ui'); if(!u) return;
-  var bar=u.querySelector('.halarm i');
-  if(bar) bar.style.width=Math.round(S.alarm)+'%';
-  if(hudCache.hp!==S.health){
-    hudCache.hp=S.health;
-    var hh=u.querySelector('.hhearts');
-    if(hh){ var s=''; for(var i=0;i<3;i++) s+=heartIcon(i<S.health); hh.innerHTML=s; }
-  }
-  if(hudCache.doors!==S.doorsOpened){
-    hudCache.doors=S.doorsOpened;
-    var hd=u.querySelector('.hdoor');
-    if(hd) hd.innerHTML='أبواب '+pgv(S.doorsOpened)+' / '+pgv(DOORS.length);
-  }
-  var d=facingDoor();
-  var key=d?d.id:-1;
-  if(hudCache.door!==key){ hudCache.door=key; renderUI(); }
-}
-var FPS={n:0,acc:0,val:0};
-function frame(ts){
-  requestAnimationFrame(frame);
-  var dt=lastT?Math.min(0.06,(ts-lastT)/1000):0.016;
-  lastT=ts; FRAME++;
-  if(dt>0){ FPS.acc+=dt; FPS.n++; if(FPS.acc>=0.5){ FPS.val=Math.round(FPS.n/FPS.acc); FPS.n=0; FPS.acc=0; } }
-  if(!PAUSED && VIEW==='play'){
-    S.alarm=Math.max(0,S.alarm-1.7*dt);
-    updatePlayer(dt);
-    updateGuards(dt);
-    if(FRAME%6===0) syncHud();
-  }
-  drawScene();
-  if(FRAME%30===0 && MSG.t && performance.now()>MSG.until){ MSG.t=''; renderUI(); }
-}
-
-/* ---------------- boot ---------------- */
-function boot(){
-  try{ PACKS=JSON.parse(($('packs')||{}).textContent||'[]'); }catch(e){ PACKS=[]; }
-  PACK=PACKS[0]||{regions:[]};
-  PACKWARN=slotAudit(PACK);
-  if(PACKWARN.length) console.warn('PACK SLOT WARNINGS:',PACKWARN);
-  resize(); makeSprites(); makeTextures(); loadSave();
-  try{ var st=JSON.parse(localStorage.getItem('maze:stick')||'null'); if(st){ STICK.x=st.x; STICK.y=st.y; } }catch(e){}
-  resetLevel(true); PAUSED=true; VIEW='start';
-  bindInput(); renderUI();
-  requestAnimationFrame(frame);
-  window.__maze={
-    S:S,P:P,DOORS:DOORS,START:START,EXIT:EXIT,guards:function(){return GS;},
-    start:function(){ resetLevel(true); renderUI(); },
-    state:function(){ return {x:+P.x.toFixed(2),y:+P.y.toFixed(2),a:+P.a.toFixed(2),health:S.health,alarm:Math.round(S.alarm),
-      doors:S.doorsOpened,view:VIEW,paused:PAUSED,q:!!Q,guards:GS.map(function(g){return {x:+g.x.toFixed(2),y:+g.y.toFixed(2),mode:g.mode};})}; },
-    walk:function(sec,dir){ KEY.w=dir!=='back'; KEY.s=dir==='back';
-      var n=Math.round(sec*60); for(var i=0;i<n;i++){ updatePlayer(1/60); updateGuards(1/60); } KEY.w=false; KEY.s=false; renderUI(); },
-    turn:function(rad){ P.a+=rad; drawScene(); },
-    face:function(x,y){ P.a=Math.atan2(y-P.y,x-P.x); },
-    open:interact, answer:answerQ, close:closeQuestion, fps:function(){ return FPS.val; }, getQ:function(){ return Q; },
-    doorPos:function(i){ var d=DOORS[i]; return {x:d.x+0.5,y:d.y+0.5}; },
-    setPos:function(x,y,a){ P.x=x; P.y=y; if(a!=null) P.a=a; drawScene(); },
-    pose:function(w2,k){ S.cur=w2; FROZEN=k; drawScene(); }, free:freeAt, isWall:isWall, los:los, draw:drawScene, renderUI:renderUI, facing:function(){return facingDoor();}
-  };
-}
-function slotAudit(p){
-  var warns=[];
-  if(!p||!p.regions) return warns;
-  var list=[];
-  p.regions.forEach(function(r){ (r.ideas||[]).forEach(function(it){ if(it.q) list.push(it.q); if(it.twin) list.push(it.twin); }); });
-  if(list.length<6) return warns;
-  var by={},n=0;
-  list.forEach(function(q){ var ci=correctIndex(q); if(ci<0) return; n++; by[ci]=(by[ci]||0)+1; });
-  Object.keys(by).forEach(function(k){
-    if(by[k]/n>=0.5) warns.push('الحزمة: الإجابة الصح في المكان '+(+k+1)+' في '+by[k]+' من '+n+' سؤال — اللعبة بتخلط الاختيارات، بس الحزمة نفسها محتاجة تنوّع.');
-  });
-  return warns;
-}
-if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
-
-/* ---------------- combat ---------------- */
-function nearestGuard(){
-  var best=null, bd=1e9;
-  for(var i=0;i<GS.length;i++){
-    if(GS[i].down) continue;
-    var d=Math.hypot(GS[i].x-P.x,GS[i].y-P.y);
-    if(d<bd){ bd=d; best=GS[i]; }
-  }
-  return best;
-}
-function ownedWeapons(){
-  var out=[]; ['fist','blade','gun'].forEach(function(k){ if(S.weapons[k]) out.push(k); });
-  return out;
-}
-function cycleWeapon(){
-  var own=ownedWeapons(); if(own.length<2) return;
-  var i=own.indexOf(S.cur); S.cur=own[(i+1)%own.length];
-  saveGame(); sfx('buy'); renderUI();
-}
-function fire(){
-  if(VIEW!=='play'||PAUSED) return;
-  var now=performance.now(), w=WEP[S.cur];
-  if(now<FIRE.next) return;
-  FIRE.next=now+w.rate; FIRE.anim=now; FIRE.w=S.cur;
-  if(!w.melee){
-    if(S.ammo<=0){ toast('مفيش طلقات — اشتري من البازار'); sfx('no'); return; }
-    S.ammo--; sfx('shot'); FIRE.flash=now;
-  } else sfx('swing');
-  var best=null, bd=1e9;
-  for(var i=0;i<GS.length;i++){
-    var g=GS[i]; if(g.down) continue;
-    var dx=g.x-P.x, dy=g.y-P.y, d=Math.hypot(dx,dy);
-    if(d>w.range) continue;
-    var ang=Math.atan2(dy,dx)-P.a;
-    while(ang>Math.PI) ang-=Math.PI*2;
-    while(ang<-Math.PI) ang+=Math.PI*2;
-    var tol=w.melee?0.75:Math.atan2(0.5,d)+0.05;
-    if(Math.abs(ang)>tol) continue;
-    if(!w.melee && !los(P.x,P.y,g.x,g.y)) continue;
-    if(d<bd){ bd=d; best=g; }
-  }
-  if(best){
-    best.hp-=w.dmg; best.hitAt=now; sfx('hitg');
-    if(best.hp<=0){ best.down=true; S.kills++; saveGame(); toast('حارس وقع'); }
-  }
-  renderUI();
-}
-function buy(kind){
-  if(kind==='ammo'){
-    if(S.coins<AMMO_PRICE){ toast('محتاج '+AMMO_PRICE+' عملة'); return; }
-    S.coins-=AMMO_PRICE; S.ammo+=AMMO_PACK; saveGame(); sfx('buy'); toast('+'+AMMO_PACK+' طلقة'); renderUI(); return;
-  }
-  var w=WEP[kind]; if(!w||S.weapons[kind]) return;
-  if(S.coins<w.price){ toast('محتاج '+w.price+' عملة — جاوب سؤال'); return; }
-  S.coins-=w.price; S.weapons[kind]=1; S.cur=kind; saveGame(); sfx('buy'); toast(w.name+' بقى في إيدك'); renderUI();
-}
 
 /* ---------------- first-person weapon ---------------- */
 function drawWeapon(){
