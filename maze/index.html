@@ -134,6 +134,26 @@ f{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI"
   background:var(--paper2);border:2px solid var(--ink);vertical-align:-6px}
 .desk .turnpad{bottom:calc(22px + env(safe-area-inset-bottom))}
 
+/* ---------- the map view ---------- */
+.mapbtn{position:absolute;right:12px;top:calc(52px + env(safe-area-inset-top));
+  display:flex;align-items:center;gap:6px;background:var(--paper);color:var(--ink);border:2.5px solid #0B0E13;
+  border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700;box-shadow:2px 2px 0 #0B0E13;white-space:nowrap}
+.mapbtn:active{transform:translate(0,2px);box-shadow:1px 1px 0 #0B0E13}
+.mapbtn .mcost{background:var(--gold);border:2px solid var(--ink);border-radius:999px;padding:0 7px;font-size:12px;line-height:1.6}
+.mapbtn.off{background:var(--paper2);color:#7a6f63;box-shadow:none}
+.mapbtn.off .mcost{background:#F7DCD6;border-color:#B3402F;color:#8E2F20}
+.mapcard{max-width:430px}
+.mapsvg{display:block;width:100%;height:auto;border:3px solid var(--ink);border-radius:12px;background:#12171E;
+  box-shadow:3px 3px 0 var(--ink)}
+.mlegend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:12px;font-weight:700;color:#3a3038}
+.mlegend span{display:flex;align-items:center;gap:5px}
+.lg{width:13px;height:13px;border-radius:3px;border:2px solid var(--ink);display:inline-block}
+.lg.him{background:var(--accent);border-radius:50%}
+.lg.lock{background:var(--gold)}
+.lg.open{background:#4CAF7A}
+.lg.exit{background:#4CAF7A;border-radius:50%}
+.toast{top:calc(124px + env(safe-area-inset-top));max-width:80vw}
+
 </style>
 </head>
 <body>
@@ -244,6 +264,7 @@ var WEP={
   gun:{name:'المسدس',  dmg:3, range:9.0, rate:560, melee:false, price:140}
 };
 var AMMO_PRICE=30, AMMO_PACK=6, COIN_PER_ANSWER=100;
+var MAP_PRICE=25;          /* every time he opens the map view */
 var FIRE={next:0, anim:-9999, w:'fist', flash:0};
 var FROZEN=null;   /* test hook: pin a weapon-animation frame for stills */
 var COARSE=(function(){ try{ return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window); }catch(e){ return false; } })();
@@ -270,7 +291,7 @@ function resetLevel(keepDoors){
   P.x=START.x; P.y=START.y; P.a=0;
   S.health=3; S.alarm=0; S.wrongs=0; S.catches=0; S.t0=performance.now();
   if(!keepDoors){ S.opened={}; S.doorsOpened=0; saveGame(); }
-  spawnGuards(); VIEW='play'; PAUSED=false; Q=null; SHOP=false; FIRE.next=0;
+  spawnGuards(); VIEW='play'; PAUSED=false; Q=null; SHOP=false; MAPOPEN=false; FIRE.next=0;
 }
 function spawnGuards(){
   GS=[
@@ -648,6 +669,75 @@ function weaponPanel(){
   }).join('');
   return '<div class="wpanel"><div class="wstrip">'+tiles+'</div>'+ammoGauge()+'</div>';
 }
+/* ---------------- the map view: paid, every time ---------------- */
+var MAPOPEN=false;
+function mapIcon(){
+  return '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 6.5l6-2 6 2 6-2v13l-6 2-6-2-6 2z" fill="none" stroke="#0E1116" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 4.5v13M15 6.5v13" stroke="#0E1116" stroke-width="1.8"/></svg>';
+}
+function mapButton(){
+  var can=S.coins>=MAP_PRICE;
+  return '<button class="mapbtn'+(can?'':' off')+'" data-act="map">'+mapIcon()+
+    '<span>عرض المتاهة</span><b class="mcost">'+(can?pgv(MAP_PRICE):'محتاج '+pgv(MAP_PRICE))+'</b></button>';
+}
+function mapSVG(){
+  var CS=22, W=MW*CS, H=MH*CS, s='', x, y, c;
+  s+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#12171E"/>';
+  /* the floor first, so the plan reads as corridors */
+  for(y=0;y<MH;y++) for(x=0;x<MW;x++){
+    c=MAP[y][x];
+    if(c!=='#') s+='<rect x="'+(x*CS)+'" y="'+(y*CS)+'" width="'+CS+'" height="'+CS+'" fill="#26303F"/>';
+  }
+  /* walls, with a lit top edge so they read as solid */
+  for(y=0;y<MH;y++) for(x=0;x<MW;x++){
+    if(MAP[y][x]==='#') s+='<rect x="'+(x*CS)+'" y="'+(y*CS)+'" width="'+CS+'" height="'+CS+'" fill="#6E7889"/>'+
+      '<rect x="'+(x*CS)+'" y="'+(y*CS)+'" width="'+CS+'" height="3" fill="#8B95A6"/>';
+  }
+  /* doors: gold while locked, a green threshold once he has opened one */
+  DOORS.forEach(function(d){
+    var dx=d.x*CS, dy=d.y*CS;
+    if(S.opened[d.id]){
+      s+='<rect x="'+(dx+2)+'" y="'+(dy+CS*0.40)+'" width="'+(CS-4)+'" height="'+(CS*0.20)+'" rx="1.5" fill="#4CAF7A"/>';
+    } else {
+      s+='<rect x="'+(dx+1.5)+'" y="'+(dy+1.5)+'" width="'+(CS-3)+'" height="'+(CS-3)+'" rx="2" fill="#F2C14E" stroke="#0E1116" stroke-width="1.6"/>'+
+        '<circle cx="'+(dx+CS*0.5)+'" cy="'+(dy+CS*0.5)+'" r="2.1" fill="#241A0C"/>';
+    }
+  });
+  /* the exit, with a flag and its name */
+  var ex=EXIT.x*CS, ey=EXIT.y*CS;
+  s+='<rect x="'+(ex-7.5)+'" y="'+(ey-7.5)+'" width="15" height="15" rx="3" fill="#4CAF7A" stroke="#0E1116" stroke-width="1.8"/>';
+  s+='<path d="M'+(ex+11)+' '+(ey+10)+'v-16" stroke="#F4ECDD" stroke-width="1.8"/>';
+  s+='<path d="M'+(ex+11)+' '+(ey-6)+'l10 3.4-10 3.4z" fill="#F4ECDD"/>';
+  s+='<rect x="'+(ex+24)+'" y="'+(ey-11)+'" width="54" height="21" rx="6" fill="rgba(14,17,22,0.86)" stroke="#F4ECDD" stroke-width="1.3"/>';
+  s+='<text x="'+(ex+51)+'" y="'+(ey+4.5)+'" font-size="12.5" font-weight="700" text-anchor="middle" fill="#F4ECDD" font-family="&quot;Noto Naskh Arabic&quot;,Tahoma,sans-serif">المخرج</text>';
+  /* him, pointing the way he is facing */
+  var px=P.x*CS, py=P.y*CS, deg=P.a*180/Math.PI;
+  s+='<circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="9.5" fill="rgba(228,87,46,0.32)"/>';
+  s+='<g transform="translate('+px.toFixed(1)+','+py.toFixed(1)+') rotate('+deg.toFixed(1)+')">'+
+     '<polygon points="8.5,0 -5.5,5.8 -5.5,-5.8" fill="#E4572E" stroke="#F4ECDD" stroke-width="1.7" stroke-linejoin="round"/></g>';
+  return '<svg class="mapsvg" viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="خريطة المتاهة">'+s+'</svg>';
+}
+function mapHTML(){
+  return '<div class="veil"><div class="card mapcard">'+
+    '<div class="qhead"><span class="qtag">خريطة القلعة</span><span class="qcastle">فضل معاك '+pgv(S.coins)+' عملة</span></div>'+
+    mapSVG()+
+    '<div class="mlegend">'+
+      '<span><i class="lg him"></i>إنت</span>'+
+      '<span><i class="lg lock"></i>باب مقفول</span>'+
+      '<span><i class="lg open"></i>باب فتحته</span>'+
+      '<span><i class="lg exit"></i>المخرج</span>'+
+    '</div>'+
+    '<div class="muted">كل مرة تفتح الخريطة بتدفع '+pgv(MAP_PRICE)+' عملة، حتى لو فتحتها تاني.</div>'+
+    '<button class="big" data-act="closemap">رجوع للسرداب</button>'+
+  '</div></div>';
+}
+function openMap(){
+  if(VIEW!=='play'||PAUSED) return;
+  if(S.coins<MAP_PRICE){ sfx('no'); toast('محتاج '+MAP_PRICE+' عملة عشان تشوف الخريطة — جاوب سؤال'); return; }
+  S.coins-=MAP_PRICE; saveGame(); sfx('buy');
+  MAPOPEN=true; PAUSED=true; renderUI();
+}
+function closeMap(){ MAPOPEN=false; PAUSED=false; renderUI(); }
+
 function hudHTML(){
   if(VIEW!=='play') return '';
   var hearts=''; for(var i=0;i<3;i++) hearts+=heartIcon(i<S.health);
@@ -659,6 +749,7 @@ function hudHTML(){
     '<div class="halarm"><i style="width:'+Math.round(S.alarm)+'%"></i><span>إنذار</span></div>'+
     '</div>'+
     weaponPanel()+
+    mapButton()+
     (door?'<button class="doorbanner" data-act="open"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="8" cy="8" r="4.2" fill="none" stroke="#0E1116" stroke-width="2.4"/><path d="M11.2 11.2l8 8M16.4 16.4l3.2-3.2M13.4 13.4l3.2-3.2" stroke="#0E1116" stroke-width="2.4" stroke-linecap="round"/></svg><span>جاوب عشان تحصل على المفتاح</span></button>':'')+
     '<div class="cross"></div>'+
     (COARSE?'<div class="stick" id="stick" style="left:calc('+(STICK.x*100).toFixed(2)+'vw - 58px);top:calc('+(STICK.y*100).toFixed(2)+'vh - 58px)">'+
@@ -727,7 +818,7 @@ function startHTML(){
     '<p class="sub">إنت السجين. الأبواب مقفولة بأسئلة — كل باب بتفتحه بسؤال صح، والغلط بيشغّل الإنذار '+
     'والحراس بيجروا عليك. اوصل للباب الأخير في آخر السرداب.</p>'+
     '<button class="big" data-act="play">ابدأ الهروب</button>'+
-    '<div class="mini keys">'+(COARSE?'الشمال على العصاية تمشي · اليمين على الشاشة تلفّ أو بالزرارين اللي تحت · «تبديل السلاح» يغيّر السلاح · ولما تشوف باب اضغط الرسالة وجاوب':'W S تمشي، A D تميل، حرّك الماوس تلفّ، كليك يضرب، E يفتح الباب')+'</div>'+
+    '<div class="mini keys">'+(COARSE?'الشمال على العصاية تمشي · اليمين على الشاشة تلفّ أو بالزرارين اللي تحت · «تبديل السلاح» يغيّر السلاح · «عرض المتاهة» فوق بيوريك الخريطة بفلوس · ولما تشوف باب اضغط الرسالة وجاوب':'W S تمشي، A D تميل، حرّك الماوس تلفّ، كليك يضرب، E يفتح الباب')+'</div>'+
     (PACKWARN.length?'<div class="packwarn">'+PACKWARN[0]+'</div>':'')+
   '</div></div>';
 }
@@ -747,8 +838,9 @@ function renderUI(){
   var h='';
   if(VIEW==='start') h=startHTML();
   else if(VIEW==='win') h=winHTML();
-  else if(!SHOP) h=hudHTML();
+  else if(!SHOP && !MAPOPEN) h=hudHTML();
   if(SHOP) h+=shopHTML();
+  if(MAPOPEN && VIEW==='play') h+=mapHTML();
   if(Q) h+=qHTML();
   if(MSG.t && performance.now()<MSG.until) h+='<div class="toast">'+esc(MSG.t)+'</div>';
   u.innerHTML=h;
@@ -768,6 +860,8 @@ function bindInput(){
     if(k==='e'||k===' '){ interact(); e.preventDefault(); }
     if(k==='f'){ fire(); e.preventDefault(); }
     if(k==='q'){ cycleWeapon(); }
+    if(k==='m'){ if(MAPOPEN) closeMap(); else openMap(); }
+    if(e.key==='Escape'&&MAPOPEN){ closeMap(); return; }
     if(e.key==='Escape'&&Q){ closeQuestion(); }
   });
   window.addEventListener('keyup', function(e){
@@ -867,6 +961,8 @@ function bindInput(){
     else if(a==='shop'){ SHOP=true; PAUSED=true; renderUI(); }
     else if(a==='closeshop'){ SHOP=false; PAUSED=false; renderUI(); }
     else if(a==='buy'){ buy(el2.getAttribute('data-k')); }
+    else if(a==='map'){ openMap(); }
+    else if(a==='closemap'){ closeMap(); }
     else if(a==='again'){ resetLevel(false); renderUI(); }
   });
 }
@@ -931,6 +1027,7 @@ function boot(){
     open:interact, answer:answerQ, close:closeQuestion, fps:function(){ return FPS.val; }, getQ:function(){ return Q; },
     doorPos:function(i){ var d=DOORS[i]; return {x:d.x+0.5,y:d.y+0.5}; },
     setPos:function(x,y,a){ P.x=x; P.y=y; if(a!=null) P.a=a; drawScene(); },
+    map:function(){ MAPOPEN=false; PAUSED=false; openMap(); }, closeMap:closeMap, mapOpen:function(){ return MAPOPEN; }, mapPrice:function(){ return MAP_PRICE; },
     pose:function(w2,k){ S.cur=w2; FROZEN=k; drawScene(); }, free:freeAt, isWall:isWall, los:los, draw:drawScene, renderUI:renderUI, facing:function(){return facingDoor();}
   };
 }
