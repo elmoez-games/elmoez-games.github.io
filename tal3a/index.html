@@ -1,0 +1,1111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#16121a">
+<title>الطلعة</title>
+<style>
+:root{
+  --ink:#16121a; --paper:#FBF3E4; --paper2:#F3E6CD;
+  --accent:#E4572E; --gold:#F2C14E; --teal:#2C7A6B; --red:#B3402F;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#16121a}
+body{
+  font-family:"Noto Naskh Arabic","Segoe UI",Tahoma,"Geeza Pro",system-ui,sans-serif;
+  color:var(--ink); font-size:17px; line-height:1.6;
+  -webkit-text-size-adjust:100%; user-select:none;
+}
+#cv{position:fixed;inset:0;display:block;touch-action:none}
+#ui{position:fixed;inset:0;pointer-events:none}
+#ui > *{pointer-events:auto}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+f{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI",Tahoma,sans-serif;font-weight:700}
+b{font-weight:700}
+
+/* ---------- hud ---------- */
+.hud{position:absolute;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 10px 8px;
+  display:flex;align-items:center;gap:7px;pointer-events:none}
+.hud > *{pointer-events:auto}
+.hcoins{display:flex;align-items:center;gap:6px;background:var(--paper);border:3px solid var(--ink);
+  border-radius:999px;padding:3px 12px 3px 10px;box-shadow:3px 3px 0 var(--ink);font-size:16px}
+.hstage{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:700;background:var(--paper);
+  border:2.5px solid var(--ink);border-radius:999px;padding:2px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hicon{width:34px;height:34px;display:grid;place-items:center;background:var(--paper);border:3px solid var(--ink);
+  border-radius:12px;box-shadow:3px 3px 0 var(--ink)}
+.hbar{position:absolute;left:12px;top:calc(112px + env(safe-area-inset-top));width:14px;height:26vh;
+  background:rgba(251,243,228,.7);border:3px solid var(--ink);border-radius:999px;overflow:visible}
+.hbar i{position:absolute;left:0;right:0;bottom:0;background:var(--accent);border-radius:999px;transition:height .25s}
+.hbar span{position:absolute;left:18px;top:-2px;white-space:nowrap;font-size:12.5px;font-weight:700;
+  background:var(--paper);border:2.5px solid var(--ink);border-radius:999px;padding:1px 8px}
+
+/* ---------- veils and cards ---------- */
+.veil{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));
+  background:rgba(22,18,26,.42);overflow:auto}
+.card{width:100%;max-width:460px;background:var(--paper);border:3.5px solid var(--ink);border-radius:20px;
+  box-shadow:7px 7px 0 var(--ink);padding:18px 16px}
+.card h2{margin:6px 0 10px;font-size:22px;line-height:1.35}
+
+/* ---------- start ---------- */
+.start{width:100%;max-width:420px;text-align:center;padding:22px 18px 20px;background:var(--paper);
+  border:3.5px solid var(--ink);border-radius:24px;box-shadow:8px 8px 0 var(--ink)}
+.kicker{font-size:13.5px;font-weight:700;color:#5b4f43;letter-spacing:.2px}
+.title{margin:2px 0 6px;font-size:58px;line-height:1.05;font-weight:700;letter-spacing:-1px;
+  color:var(--ink);border-bottom:7px solid var(--accent);display:inline-block;padding-bottom:2px}
+.sub{margin:6px 0 16px;font-size:16px;color:#3a3038}
+.big{display:block;width:100%;margin-top:12px;padding:13px 16px;font-size:19px;font-weight:700;
+  background:var(--accent);color:#fff;border:3px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink)}
+.big:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.ghost{display:block;width:100%;margin-top:10px;padding:9px 14px;font-size:15px;font-weight:700;
+  background:var(--paper2);border:2.5px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink)}
+.mini{margin-top:12px;font-size:12.5px;color:#5b4f43}
+.packwarn{margin-top:12px;text-align:right;font-size:11.5px;line-height:1.45;background:#FFF3CD;
+  border:2.5px solid var(--ink);border-radius:10px;padding:6px 8px}
+
+/* ---------- question ---------- */
+.qveil{align-items:flex-start}
+.qcard{width:100%;max-width:520px;margin:auto;max-height:calc(100dvh - 26px);overflow:auto;-webkit-overflow-scrolling:touch;background:var(--paper);border:3.5px solid var(--ink);
+  border-radius:20px;box-shadow:7px 7px 0 var(--ink);padding:16px 14px}
+.qhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.qtag{display:inline-block;font-size:12.5px;font-weight:700;background:var(--ink);color:var(--paper);border-radius:999px;padding:2px 10px}
+.qcastle{flex:1;text-align:left;font-size:13px;color:#5b4f43;font-weight:700}
+.stem{font-size:19px;line-height:1.6;font-weight:700;margin:4px 0 14px}
+.opt{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:right;background:#fff;
+  border:3px solid var(--ink);border-radius:14px;padding:11px 12px;margin-bottom:9px;
+  box-shadow:3px 3px 0 var(--ink);font-size:16.5px;line-height:1.5}
+.opt:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.opt .ltr{flex:0 0 26px;height:26px;display:grid;place-items:center;background:var(--paper2);
+  border:2.5px solid var(--ink);border-radius:8px;font-weight:700;font-size:14px}
+.opt .tx{flex:1}
+.opt.correct{background:#DDF3D8;border-color:#2C7A6B}
+.opt.wrong{background:#FBE0DB;border-color:var(--red)}
+.opt.dim{opacity:.55}
+.opt[disabled]{cursor:default}
+.fb{margin-top:6px;border-top:3px dashed rgba(22,18,26,.25);padding-top:12px}
+.fb .hd{display:inline-block;font-weight:700;font-size:16px;border:3px solid var(--ink);border-radius:999px;
+  padding:2px 14px;margin-bottom:8px}
+.fb.ok .hd{background:#DDF3D8}
+.fb.no .hd{background:#FBE0DB}
+.gain{font-size:18px;font-weight:700;color:var(--teal);margin-bottom:6px}
+.mis{background:#FFF6E0;border:2.5px solid var(--ink);border-radius:12px;padding:8px 10px;margin-bottom:8px;font-size:15.5px}
+.why{font-size:16px;line-height:1.65}
+.book{margin-top:8px;font-size:14px;background:var(--paper2);border:2.5px solid var(--ink);
+  border-radius:10px;padding:5px 9px;display:inline-block}
+.qtip{margin-top:10px;font-size:12.5px;color:#5b4f43;text-align:center}
+
+/* ---------- shop / clear ---------- */
+.item{border:3px solid var(--ink);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:#fff;
+  box-shadow:3px 3px 0 var(--ink)}
+.item.owned{background:#EAF6E6}
+.it{font-size:17px;font-weight:700}
+.idesc{font-size:14px;color:#3a3038;margin:3px 0 8px;line-height:1.5}
+.iown{font-size:13.5px;font-weight:700;color:var(--teal)}
+.buy{width:100%;padding:9px;font-size:16px;font-weight:700;background:var(--gold);border:3px solid var(--ink);
+  border-radius:12px;box-shadow:3px 3px 0 var(--ink)}
+.buy.off{background:var(--paper2);color:#7a6f63;box-shadow:none}
+.muted{font-size:13px;color:#5b4f43;margin:6px 0 2px}
+.rows{display:flex;gap:10px;margin:8px 0}
+.rows > div{flex:1;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:8px;text-align:center}
+.rows span{display:block;font-size:12.5px;color:#5b4f43}
+.rows b{font-size:19px}
+.plan{background:#FFF6E0;border:3px solid var(--ink);border-radius:12px;padding:8px 10px;margin:8px 0;font-size:14.5px}
+.plan ul{margin:4px 0 0;padding-inline-start:18px}
+
+/* ---------- in-play controls ---------- */
+.pad{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;justify-content:space-between;
+  padding:0 16px calc(16px + env(safe-area-inset-bottom));pointer-events:none}
+.pad > *{pointer-events:auto}
+.side{display:flex;gap:12px}
+.pbtn{width:68px;height:68px;display:grid;place-items:center;background:rgba(251,243,228,.92);
+  border:3.5px solid var(--ink);border-radius:18px;box-shadow:4px 4px 0 var(--ink);font-weight:700}
+.pbtn.on{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink);background:#fff}
+.pbtn.jump{width:96px;height:96px;border-radius:50%;background:var(--accent);color:#fff;font-size:20px}
+.restbar{position:absolute;left:0;right:0;bottom:calc(120px + env(safe-area-inset-bottom));
+  display:flex;gap:10px;justify-content:center}
+.rbtn{background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:8px 14px;
+  font-weight:700;font-size:15px;box-shadow:3px 3px 0 var(--ink)}
+.rbtn.acc{background:var(--gold)}
+.rbtn.dim{opacity:.6}
+.toast{position:absolute;left:50%;transform:translateX(-50%);top:calc(118px + env(safe-area-inset-top));
+  background:var(--ink);color:var(--paper);font-size:14px;padding:7px 14px;border-radius:999px;max-width:88vw;text-align:center}
+
+.packwarn .more{color:#8a6d3b}
+
+.startveil{background:rgba(22,18,26,.14)}
+.mini.keys{font-size:11.5px;color:#6b5f53;margin-top:4px}
+
+.qcard.revealed .stem{font-size:16px;line-height:1.45;margin-bottom:8px}
+.qcard.revealed .opt{font-size:14.5px;padding:7px 10px;margin-bottom:6px}
+.qcard.revealed .opt .ltr{flex-basis:22px;height:22px;font-size:12px}
+.qcard.revealed .fb .why,.qcard.revealed .mis{font-size:14.5px}
+.qcard.revealed .book{font-size:13px}
+.qcard .fb .big{position:sticky;bottom:0}
+
+.hicon.wide{width:auto;display:flex;align-items:center;gap:4px;padding:0 8px;font-size:11.5px;font-weight:700}
+.hicon.wide.on{background:var(--gold)}
+.side.tiltmode .pbtn{opacity:.38}
+.pbtn.calib{position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));
+  width:auto;height:36px;padding:0 16px;border-radius:999px;font-size:13.5px;background:var(--paper);box-shadow:3px 3px 0 var(--ink)}
+
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ui"></div>
+<script id="packs" type="application/json">[{"packFormat":1,"id":"eg-sci3p-t1-u1-l1-climb3","title":"حرب العلوم","subtitle":"العلوم · الصف الثالث الإعدادي · الترم الأول · الوحدة الأولى – الدرس الأول","lesson":"أنواع التفاعلات الكيميائية","source":{"book":"كتاب العلوم – الصف الثالث الإعدادي – الترم الأول 2026/2027 (اكتشف وتعلّم)","pages":"2–14"},"strings":{"appName":"حرب العلوم"},"regions":[{"id":"r1","name":"أرض المفاهيم","topic":"إيه التفاعل الكيميائي؟","icon":"flask","pages":"2–3","map":{"x":24,"y":10},"ruler":{"name":"الوالي زغلول","title":"والي أرض المفاهيم"},"garrison":22,"builders":2,"tribute":25,"gate":100,"teach":[{"title":"إيه اللي بيحصل في التفاعل الكيميائي؟","body":"التفاعل الكيميائي عملية بيتم فيها <b>كسر الروابط</b> في جزيئات المواد المتفاعلة، و<b>تكوين روابط جديدة</b> في جزيئات المواد الناتجة. النتيجة إن بتطلع <b>مواد جديدة ليها خصائص مختلفة</b> عن اللي بدأنا بيها.<br><br>مثال: شريط ماغنسيوم لامع بيتحول بعد الحرق لمسحوق أبيض (أكسيد الماغنسيوم) — مادة تانية خالص، مش نفس الشريط بشكل مختلف.","src":"3"},{"title":"إزاي تعرف إن فيه تفاعل حصل؟","body":"مش كل تغير تفاعل كيميائي. العلامات اللي بتدل على تفاعل:<ul><li>تغير اللون</li><li>تصاعد غاز</li><li>تكوّن راسب</li><li>انبعاث ضوء أو حرارة</li></ul>لكن التغير الفيزيائي (زي الذوبان أو التبخر أو تغير الحالة) المادة فيه بتفضل هي هي، وممكن ترجّعها زي ما كانت.","src":"3"},{"title":"التفاعلات أربعة أنواع","body":"العلماء صنّفوا التفاعلات الكيميائية لأربعة أنواع رئيسية، على حسب <b>كيفية إعادة ارتباط الذرات أو الأيونات</b> أثناء التفاعل:<ul><li><b>الاتحاد المباشر</b> — مواد بتتحد وتكوّن مركب واحد</li><li><b>الانحلال</b> — مركب واحد بيتفكك لمكونات أبسط</li><li><b>الإحلال البسيط</b> — عنصر بيحل محل عنصر تاني</li><li><b>الإحلال المزدوج</b> — محلولين بيتبادلوا الأيونات</li></ul>التصنيف ده بيساعدك تتوقع شكل النواتج قبل ما تحل.","figure":{"svg":"<svg viewBox=\"0 0 320 344\" role=\"img\" aria-label=\"تصنيف التفاعلات الكيميائية الأربعة\">\n  <rect x=\"34\" y=\"4\" width=\"252\" height=\"38\" rx=\"10\" fill=\"#0f766e\" opacity=\"0.10\" stroke=\"#0f766e\" stroke-width=\"1.5\"/>\n  <text x=\"160\" y=\"30\" text-anchor=\"middle\" direction=\"rtl\" font-size=\"17\" font-weight=\"700\" fill=\"#0b5b55\">التفاعلات الكيميائية</text>\n  <path d=\"M160 42 V54 H300 V318\" stroke=\"#0f766e\" stroke-width=\"1.5\" fill=\"none\"/>\n  <g stroke=\"#0f766e\" stroke-width=\"1.5\" fill=\"none\">\n    <path d=\"M300 93 H278\"/><path d=\"M300 157 H278\"/><path d=\"M300 221 H278\"/><path d=\"M300 285 H278\"/>\n  </g>\n  <g font-weight=\"700\" fill=\"#1d2430\" text-anchor=\"start\" direction=\"rtl\" font-size=\"16.5\">\n    <rect x=\"8\" y=\"64\" width=\"270\" height=\"58\" rx=\"11\" fill=\"#ffffff\" stroke=\"#d9c9a8\"/>\n    <text x=\"266\" y=\"89\">الاتحاد المباشر</text>\n    <rect x=\"8\" y=\"128\" width=\"270\" height=\"58\" rx=\"11\" fill=\"#ffffff\" stroke=\"#d9c9a8\"/>\n    <text x=\"266\" y=\"153\">الانحلال</text>\n    <rect x=\"8\" y=\"192\" width=\"270\" height=\"58\" rx=\"11\" fill=\"#ffffff\" stroke=\"#d9c9a8\"/>\n    <text x=\"266\" y=\"217\">الإحلال البسيط</text>\n    <rect x=\"8\" y=\"256\" width=\"270\" height=\"58\" rx=\"11\" fill=\"#ffffff\" stroke=\"#d9c9a8\"/>\n    <text x=\"266\" y=\"281\">الإحلال المزدوج</text>\n  </g>\n  <g font-size=\"14\" font-weight=\"600\" fill=\"#4a5568\" text-anchor=\"middle\" direction=\"ltr\" font-family=\"Segoe UI, Tahoma, sans-serif\">\n    <text x=\"143\" y=\"110\">A + B → AB</text>\n    <text x=\"143\" y=\"174\">AB → A + B</text>\n    <text x=\"143\" y=\"238\">A + BC → AC + B</text>\n    <text x=\"143\" y=\"302\">AB + CD → AD + CB</text>\n  </g>\n</svg>","caption":"شكل 1 — الأنواع الأربعة للتفاعلات الكيميائية، ومعاها شكل كل نوع بالرموز (من الكتاب ص 3)."},"src":"3"}],"ideas":[{"id":"i1","label":"الدليل على حدوث التفاعل الكيميائي","q":{"stem":"شريط ماغنسيوم لامع اتحوّل بعد الحرق لمسحوق أبيض. إيه اللي يثبت إن ده تفاعل كيميائي؟","options":[{"t":"اتكوّنت مادة جديدة ليها خصائص مختلفة عن الماغنسيوم","ok":true},{"t":"لأن الماغنسيوم اختفى","why":"الماغنسيوم مش اختفى؛ اتحول لأكسيد الماغنسيوم. قانون بقاء المادة: الذرات لسه موجودة، بس في ارتباط جديد."},{"t":"لأن الحرارة والضوء طلعوا منه","why":"الحرارة والضوء علامة على التفاعل، لكنها مش دليل كافي. التغير الفيزيائي زي التبخر ممكن يمتص أو يطلع طاقة من غير ما تتكوّن مادة جديدة."},{"t":"لأن الشكل والحالة اتغيروا","why":"الشكل والحالة بيتغيروا في التغير الفيزيائي كمان — بخار المية هو المية نفسها. تغير الشكل لوحده مش تفاعل."}],"why":"التفاعل بيكسر روابط ويبني روابط جديدة، فبتطلع مادة جديدة بخصائص مختلفة. العلامات (ضوء، حرارة، لون) مساعدة، لكن المادة الجديدة هي الدليل الحقيقي.","study":{"page":"3","section":"تعريف التفاعل الكيميائي"}},"twin":{"stem":"سخّنت سلك نحاس أحمر في الهوا فاتغطى بطبقة سودا. إيه اللي يثبت إن ده تفاعل كيميائي؟","options":[{"t":"وزن السلك زاد شوية","why":"الوزن بيزيد فعلًا لأن أكسجين اتحد مع النحاس، لكن الزيادة نتيجة للتفاعل مش الدليل عليه. الذوبان كمان ممكن يزوّد الوزن من غير تفاعل."},{"t":"اتكوّن أكسيد نحاس أسود، ومادته مختلفة عن النحاس","ok":true},{"t":"السلك سخن وبقى لونه غامق","why":"التسخين مصدر طاقة، واللون الغامق لوحده ممكن يكون تغير فيزيائي. مش كفاية للحكم."},{"t":"النحاس اختفى جوه السلك","why":"النحاس لسه موجود، بس متحد مع الأكسجين. ولا ذرة اختفت."}],"why":"لما النحاس يتحد مع الأكسجين بيتكوّن أكسيد النحاس الأسود (CuO) — مادة جديدة مختلفة في اللون والخصائص، وده اللي يخلي التغير تفاعل كيميائي.","study":{"page":"4","section":"احتراق النحاس"}}},{"id":"i2","label":"الفرق بين التفاعل الكيميائي والتغير الفيزيائي","q":{"stem":"حطيت ملح في مية وحرّكت لحد ما اختفى، والمحلول فضل شفاف. إيه نوع التغير؟","options":[{"t":"تفاعل انحلال، لأن المية فكّكت الملح","why":"الانحلال في المنهج معناه مركب واحد بيتفكك بالحرارة أو الضوء لمكونات أبسط. ذوبان الملح مش تفكيك لمكونات أبسط."},{"t":"تفاعل إحلال مزدوج","why":"الإحلال المزدوج محتاج محلولين وتبادل أيونات وناتج جديد زي راسب أو ماء. هنا مفيش ناتج جديد."},{"t":"تغير فيزيائي، لأن المادة لسه هي هي وممكن ترجعها بالتبخير","ok":true},{"t":"تفاعل كيميائي، لأن الملح اختفى","why":"الملح مش اختفى؛ هو متوزع في المية كأيونات. لو بخرت المية هيرجع الملح تاني. الاختفاء مش دليل على تفاعل."}],"why":"الذوبان تغير فيزيائي: المادة نفسها موجودة، وتقدر ترجّعها بالتبخير. التفاعل الكيميائي لازم يطلع مادة جديدة بخصائص مختلفة.","study":{"page":"3","section":"علامات حدوث التفاعل الكيميائي"}},"twin":{"stem":"سخّنت مية لحد ما بخرت كلها وطلع بخار. إيه نوع التغير؟","options":[{"t":"تفاعل اتحاد مباشر","why":"الاتحاد محتاج مادتين يتحدوا ويكوّنوا مركب. هنا مادة واحدة بتغيّر حالتها."},{"t":"تفاعل انحلال، لأن المية اتقسمت لهيدروجين وأكسجين","why":"تحلل المية لمكوناتها محتاج تحليل كهربي، مش مجرد تسخين. التسخين بيغيّر الحالة بس."},{"t":"تفاعل كيميائي، لأن المية اختفت من الإناء","why":"المية موجودة في صورة بخار. الحالة اتغيرت، والمادة هي هي."},{"t":"تغير فيزيائي، لأن بخار المية هو نفس المادة H2O في حالة غازية","ok":true}],"why":"تغير الحالة (صلب / سائل / غاز) تغير فيزيائي. H2O في صورة بخار هي نفس H2O بالظبط.","study":{"page":"3","section":"علامات حدوث التفاعل الكيميائي"}}},{"id":"i3","label":"أساس تصنيف التفاعلات لأربعة أنواع","q":{"stem":"على أي أساس صنّف العلماء التفاعلات الكيميائية لأربعة أنواع رئيسية؟","options":[{"t":"على حسب إزاي الذرات أو الأيونات بترتبط من جديد أثناء التفاعل","ok":true},{"t":"على حسب عدد المواد الناتجة","why":"عدد النواتج نتيجة للنوع مش أساس له. ممكن اتحاد يطلع ناتج واحد وانحلال يطلع ناتجين."},{"t":"على حسب كمية الحرارة اللي بتطلع من التفاعل","why":"الحرارة بتفرّق بين تفاعل طارد وتفاعل ماص، لكنها مش أساس التصنيف الرباعي."},{"t":"على حسب الحالة الفيزيائية للمواد المتفاعلة","why":"الحالة (صلب / سائل / غاز) بتتكتب في المعادلة، لكنها مش أساس التصنيف."}],"why":"التصنيف مبني على طريقة إعادة ارتباط الذرات والأيونات، وده اللي يخليك تتوقع شكل النواتج قبل ما تحل المعادلة.","study":{"page":"3","section":"أنواع التفاعلات الكيميائية"}},"twin":{"stem":"لو عايز تعرف نوع تفاعل من غير ما تكون حافظ أمثلته، تسأل عن إيه الأول؟","options":[{"t":"هل فيه غاز طلع","why":"الغاز ممكن يطلع من انحلال ومن إحلال بسيط ومن إحلال مزدوج، فمش بيفرّق بينهم."},{"t":"كام مادة متفاعلة، ونوعها (عنصر ولا مركب)، وإيه اللي اتغير في ارتباطها","ok":true},{"t":"لون المواد قبل وبعد التفاعل","why":"اللون علامة على حدوث التفاعل، مش وسيلة لتصنيفه."},{"t":"هل التفاعل طلّع حرارة ولا لأ","why":"الحرارة مفيدة لكنها مش بتحدد النوع. تفاعلات من نفس النوع ممكن تكون طاردة أو ماصة."}],"why":"نوع التفاعل بيتحدد من عدد المواد المتفاعلة ونوعها، ومن إزاي اتغير ارتباط الذرات والأيونات.","study":{"page":"3","section":"أنواع التفاعلات الكيميائية"}}}]},{"id":"r2","name":"أرض الاتحاد","topic":"الاتحاد المباشر","icon":"layers","pages":"3–4","map":{"x":73,"y":20},"ruler":{"name":"الأمير صخر","title":"أمير أرض الاتحاد"},"garrison":30,"builders":2,"tribute":30,"gate":100,"teach":[{"title":"الاتحاد المباشر: حاجة + حاجة = حاجة واحدة","body":"تفاعلات الاتحاد المباشر بتحصل لما <b>مادتين أو أكثر يتحدوا</b> ويكوّنوا <b>مركب واحد جديد</b>.<br><br><f>A + B → AB</f><br><br>مش شرط المتفاعلات تكون عناصر؛ ممكن مركبات تتحد مع مركبات، لكن الناتج دايمًا مركب واحد.","src":"3"},{"title":"الفلزات + الأكسجين","body":"معظم الفلزات بتتحد مع الأكسجين عند التسخين، لكن بدرجات نشاط مختلفة:<ul><li><f>2Mg + O<sub>2</sub> → 2MgO</f> — لهب أبيض ساطع</li><li><f>3Fe + 2O<sub>2</sub> → Fe<sub>3</sub>O<sub>4</sub></f> — شرر متطاير</li><li><f>2Cu + O<sub>2</sub> → 2CuO</f> — هبّ مرضي وسواد</li></ul>","src":"4"},{"title":"المعادلة لازم تكون موزونة","body":"قانون بقاء المادة: الذرات مابتخلقش ومابتختفيش. فلازم <b>عدد ذرات كل عنصر يبقى متساوي</b> في طرفي المعادلة، وده بنعمله بالمعاملات اللي قبل الصيغ — مش بتغيير صيغة الناتج.","src":"4"}],"ideas":[{"id":"i1","label":"الفرق في نشاط الفلزات مع الأكسجين","q":{"stem":"الماغنسيوم بيحترق بلهب أبيض ساطع، والحديد بشرر متطاير، والنحاس بيهبّ مرضي ويغطيه سواد. إيه الاستنتاج الصح من التلات مشاهدات دي؟","options":[{"t":"التلاتة بيتفاعلوا بنفس الشدة لأنهم كلهم فلزات","why":"الشدة مختلفة بوضوح: لهب أبيض للماغنسيوم، شرر للحديد، وهبّ هادي للنحاس. الفلزية المشتركة مش معناها نفس النشاط."},{"t":"الحديد أنشط من الماغنسيوم","why":"العكس: الماغنسيوم أعلى من الحديد في متسلسلة النشاط، وبيحترق أعنف."},{"t":"التلاتة بيتحدوا مع الأكسجين، لكن نشاطهم الكيميائي مختلف","ok":true},{"t":"النحاس مش بيتفاعل مع الأكسجين لأنه مابيطلعش لهب","why":"النحاس بيتأكسد فعلًا ويكوّن CuO أسود، بس بشكل أهدى. مش كل تفاعل لازم يطلع لهب."}],"why":"التلاتة اتحاد مباشر مع الأكسجين، لكن شدة التفاعل بتدل على فرق النشاط: الماغنسيوم أنشط من الحديد، والحديد أنشط من النحاس.","study":{"page":"4","section":"احتراق الفلزات ومتسلسلة النشاط"}},"twin":{"stem":"حطيت شريط ماغنسيوم وسلك نحاس في نفس اللهب لنفس المدة. إيه اللي يحصل؟","options":[{"t":"النحاس بيتأكسد أسرع لأنه موصل أحسن للحرارة","why":"توصيل الحرارة مش هو اللي بيحدد النشاط الكيميائي، والنحاس أضعف من الماغنسيوم في المتسلسلة."},{"t":"الماغنسيوم مش بيتأكسد في الهوا","why":"الماغنسيوم بيتأكسد بسرعة كبيرة، وده اللي بيخليه يحترق بلهب أبيض."},{"t":"الاتنين بيتأكسدوا بنفس المعدل","why":"النشاط الكيميائي بيختلف، فسرعة التفاعل بتختلف."},{"t":"الماغنسيوم بيتأكسد أسرع وعنيف، والنحاس أبطأ بكتير","ok":true}],"why":"النشاط الكيميائي هو اللي بيحدد سرعة التفاعل، والماغنسيوم أعلى من النحاس في متسلسلة النشاط.","study":{"page":"4","section":"مقارنة نشاط الفلزات"}}},{"id":"i2","label":"إيه اللي يخلي التفاعل اتحاد مباشر","q":{"stem":"<f>2Mg + O<sub>2</sub> → 2MgO</f> — إيه اللي يخلّي التفاعل ده اتحاد مباشر؟","options":[{"t":"لأن الناتج مركب واحد اتكوّن من اتحاد عنصرين","ok":true},{"t":"لأن التفاعل محتاج تسخين","why":"التسخين شرط لحدوث التفاعل، مش أساس لتصنيفه."},{"t":"لأن المعادلة موزونة","why":"الوزن شرط في أي معادلة كيميائية، مش هو اللي بيحدد نوع التفاعل."},{"t":"لأن فيه أكسجين","why":"وجود الأكسجين مش شرط. ممكن اتحاد مباشر من غير أكسجين، زي اتحاد الحديد بالكبريت."}],"why":"الاتحاد المباشر معناه مادتين أو أكثر بيتحدوا ويكوّنوا مركب واحد. هنا ماغنسيوم + أكسجين = أكسيد ماغنسيوم.","study":{"page":"3–4","section":"تفاعلات الاتحاد المباشر"}},"twin":{"stem":"<f>3Fe + 2O<sub>2</sub> → Fe<sub>3</sub>O<sub>4</sub></f> — لو صنّفت التفاعل ده، هيبقى إيه؟","options":[{"t":"انحلال، لأن مركب اتكوّن","why":"الانحلال عكس ده: مركب واحد بيتفكك لمكونات أبسط."},{"t":"اتحاد مباشر، لأن عنصرين اتحدوا وكوّنوا مركب واحد","ok":true},{"t":"إحلال مزدوج، لأن فيه أكسجين وأيونات","why":"الإحلال المزدوج محتاج محلولين وتبادل أيونات، وده مش اللي بيحصل هنا."},{"t":"إحلال بسيط، لأن الحديد حل محل الأكسجين","why":"مفيش عنصر حل محل عنصر تاني؛ الحديد والأكسجين اتحدوا مع بعض."}],"why":"عنصرين (حديد وأكسجين) اتحدوا وكوّنوا مركب واحد (أكسيد حديد مغناطيسي) — يبقى اتحاد مباشر.","study":{"page":"4","section":"تفاعلات الاتحاد المباشر"}}},{"id":"i3","label":"وزن المعادلة وقانون بقاء المادة","q":{"stem":"المعادلة <f>Mg + O<sub>2</sub> → MgO</f> مكتوبة كده صح؟","options":[{"t":"لا، لازم <f>Mg + O<sub>2</sub> → MgO<sub>2</sub></f>","why":"ده مركب مختلف تمامًا، ومش ناتج احتراق الماغنسيوم. تصحيح المعادلة بيبقى بالمعاملات، مش بتغيير صيغة الناتج."},{"t":"مفيش داعي للمعادلة، الوصف بالكلام كفاية","why":"المعادلة هي اللي بتوصف التفاعل بدقة وبتوضح النسب بين المتفاعلات والنواتج."},{"t":"لا، لازم <f>2Mg + O<sub>2</sub> → 2MgO</f> عشان عدد ذرات كل عنصر يبقى متساوي","ok":true},{"t":"أيوه صح، لأن الناتج مركب واحد","why":"المركب واحد فعلًا، لكن عدد الذرات مش متساوي: ذرتين أكسجين في المتفاعلات وواحدة في النواتج. قانون بقاء المادة بيتمسك."}],"why":"قانون بقاء المادة: الذرات مابتختفيش. فلازم عدد ذرات كل عنصر يتساوى في الطرفين، وده بنعمله بالمعاملات: 2Mg و2MgO.","study":{"page":"4","section":"كتابة المعادلة الموزونة"}},"twin":{"stem":"<f>CaCO<sub>3</sub> → CaO + CO<sub>2</sub></f> — ليه المعادلة دي مكتوبة من غير معاملات؟","options":[{"t":"لأنها معادلة انحلال والمعاملات ممنوعة فيها","why":"الانحلال ممكن يحتاج معاملات زي <f>2HgO → 2Hg + O<sub>2</sub></f>. النوع مش هو السبب."},{"t":"لأنها مش موزونة وده خطأ شائع في الكتاب","why":"هي موزونة: كالسيوم 1، كربون 1، أكسجين 3 في كل طرف."},{"t":"لأنها معادلة أيونية","why":"دي معادلة جزيئية عادية، مش أيونية."},{"t":"لأن عدد ذرات كل عنصر متساوي أصلًا في الطرفين","ok":true}],"why":"عدّ الذرات: Ca = 1، C = 1، O = 3 في كل طرف. فالمعادلة موزونة من غير معاملات.","study":{"page":"5","section":"انحلال كربونات الكالسيوم"}}}]},{"id":"r3","name":"أرض الانحلال","topic":"الانحلال الحراري","icon":"flame","pages":"4–5","map":{"x":25,"y":31},"ruler":{"name":"الوالي حريقة","title":"والي أرض الانحلال"},"garrison":40,"builders":3,"tribute":35,"gate":100,"teach":[{"title":"الانحلال: مركب واحد بيتفكك","body":"تفاعلات الانحلال بتحصل لما <b>مركب واحد</b> يتفكك باستخدام نوع من <b>الطاقة</b> (حرارة، ضوء، أو كهرباء) ويكوّن <b>مكونات أبسط</b>.<br><br><f>AB → A + B</f><br><br>عكس الاتحاد: الاتحاد بيبني، والانحلال بيفكك — ومحتاج مصدر طاقة مستمر.","src":"4"},{"title":"أمثلة من المنهج","body":"<ul><li>أكسيد الزئبق الأحمر: <f>2HgO → 2Hg + O<sub>2</sub></f><br>بيدّي زئبق فضي سائل + أكسجين</li><li>كربونات الكالسيوم: <f>CaCO<sub>3</sub> → CaO + CO<sub>2</sub></f><br>بيدّي أكسيد كالسيوم + ثاني أكسيد كربون</li></ul>","src":"4–5"},{"title":"ليه محتاج طاقة؟","body":"الروابط في المركب محتاجة طاقة عشان تتكسر. من غير تسخين (أو ضوء أو كهرباء) المركب بيفضل مستقر ومش بيتفكك. عشان كده لو وقفت التسخين، التفاعل بيقف.","src":"4"}],"ideas":[{"id":"i1","label":"الفرق بين الاتحاد والانحلال","q":{"stem":"إيه الفرق الجوهري بين الاتحاد المباشر والانحلال؟","options":[{"t":"الاتحاد بيبني مركب من مواد، والانحلال بيفكك مركب واحد بمساعدة طاقة","ok":true},{"t":"الاتحاد بيحصل للعناصر بس","why":"ممكن مركبات تتحد مع مركبات. مش شرط تكون عناصر."},{"t":"الانحلال مش محتاج طاقة","why":"العكس: الانحلال محتاج طاقة (حرارة أو ضوء أو كهرباء) عشان يفكك روابط المركب."},{"t":"الاتحاد بيطلع حرارة والانحلال بيمتص حرارة","why":"ده فرق في الطاقة مش في النوع، ومش دقيق دايمًا. الفرق الجوهري في البناء والتفكيك."}],"why":"الاتحاد: مادتين أو أكثر → مركب واحد. الانحلال: مركب واحد → مكونات أبسط، بمساعدة طاقة.","study":{"page":"4–5","section":"تفاعلات الانحلال"}},"twin":{"stem":"لو حطيت أكسيد الزئبق الأحمر في أنبوبة من غير تسخين، إيه اللي يحصل؟","options":[{"t":"بيتحول لزئبق وأكسجين لأن الزئبق سائل","why":"الزئبق ناتج مش سبب. من غير طاقة مفيش تفكك."},{"t":"مفيش انحلال، لأن الانحلال محتاج مصدر طاقة","ok":true},{"t":"بيتحلل بالماء الموجود في الهوا","why":"الرطوبة مش بديل عن التسخين في الانحلال الحراري."},{"t":"بينحل ببطء على المدى الطويل","why":"الانحلال الحراري محتاج حرارة. من غيرها المركب بيفضل مستقر."}],"why":"الانحلال الحراري محتاج تسخين مستمر. المركب بيفضل مستقر لو مفيش طاقة.","study":{"page":"4","section":"الانحلال الحراري"}}},{"id":"i2","label":"نواتج انحلال أكسيد الزئبق وكربونات الكالسيوم","q":{"stem":"عند تسخين أكسيد الزئبق الأحمر، الغاز المتصاعد إيه؟","options":[{"t":"الهيدروجين","why":"الهيدروجين مش موجود في المركب أصلًا. أكسيد الزئبق فيه زئبق وأكسجين بس."},{"t":"ثاني أكسيد الكربون","why":"CO2 بيطلع من انحلال كربونات الكالسيوم أو من حمض مع كربونات، مش من أكسيد الزئبق."},{"t":"الأكسجين","ok":true},{"t":"النيتروجين","why":"النيتروجين مكوّن للهوا، لكنه مش جزء من المركب."}],"why":"<f>2HgO → 2Hg + O<sub>2</sub></f> — الزئبق بيسيب أكسجين، والزئبق بيتجمّع في صورة سائل فضي.","study":{"page":"4","section":"انحلال أكسيد الزئبق"}},"twin":{"stem":"عند تسخين كربونات الكالسيوم، النواتج إيه؟","options":[{"t":"هيدروكسيد كالسيوم + ماء","why":"ده تفاعل أكسيد الكالسيوم مع المية، مش تسخين كربونات الكالسيوم."},{"t":"كالسيوم + ثاني أكسيد كربون","why":"الناتج الصلب هو أكسيد كالسيوم CaO، مش كالسيوم حر."},{"t":"كالسيوم + أكسجين","why":"التفكك لهذا الشكل مش بيحصل بالتسخين العادي. الناتج CaO + CO2."},{"t":"أكسيد كالسيوم + ثاني أكسيد كربون","ok":true}],"why":"<f>CaCO<sub>3</sub> → CaO + CO<sub>2</sub></f> — دول نواتج الانحلال الحراري لكربونات الكالسيوم.","study":{"page":"5","section":"انحلال كربونات الكالسيوم"}}}]}],"final":null}]</script>
+<script>
+'use strict';
+/* =====================================================================
+   الطلعة — vertical climber. One offline file. Pack-driven.
+   ===================================================================== */
+
+/* ---------------- utils ---------------- */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+/* pack text may carry a little inline markup (<b>) — keep it, drop anything executable */
+function rich(s){
+  return String(s==null?'':s)
+    .replace(/<\s*script[\s\S]*?<\s*\/\s*script\s*>/gi,'')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'')
+    .replace(/javascript:/gi,'');
+}
+function pgv(n){ return '<f dir="ltr">'+String(n)+'</f>'; }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function range(n){ var a=[]; for(var i=0;i<n;i++) a.push(i); return a; }
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+
+/* ---------------- answer-slot shuffle ----------------
+   The correct option must not keep the slot it was written in.
+   A bag of slots is drawn from and refilled, so correct answers spread
+   across slots through a run, and the same slot never comes twice in a row. */
+var SLOT={bag:[], n:0, last:-1};
+function slotDraw(n){
+  if(SLOT.n!==n || !SLOT.bag.length){ SLOT.bag=shuffle(range(n)); SLOT.n=n; }
+  var s=SLOT.bag.pop();
+  if(s===SLOT.last && SLOT.bag.length){ var alt=SLOT.bag.pop(); SLOT.bag.push(s); s=alt; }
+  SLOT.last=s;
+  return s;
+}
+function optionOrder(q){
+  var opts=(q&&q.options)||[], n=opts.length;
+  if(n<2) return range(n);
+  var correct=-1;
+  for(var i=0;i<n;i++){ if(opts[i]&&opts[i].ok){ correct=i; break; } }
+  if(correct<0) return shuffle(range(n));
+  var others=[]; for(var j=0;j<n;j++){ if(j!==correct) others.push(j); }
+  others=shuffle(others);
+  var slot=slotDraw(n), perm=[], k=0;
+  for(var s=0;s<n;s++) perm.push(s===slot?correct:others[k++]);
+  return perm;
+}
+function correctIndex(q){
+  var opts=(q&&q.options)||[];
+  for(var i=0;i<opts.length;i++) if(opts[i]&&opts[i].ok) return i;
+  return -1;
+}
+
+/* ---------------- pack: validation + slot audit ---------------- */
+function validatePack(p){
+  var errs=[];
+  if(!p || typeof p!=='object') return ['الملف مش ملف لعبة صحيح.'];
+  if(!p.title) errs.push('الحزمة من غير اسم للعبة.');
+  if(!p.regions || !p.regions.length){ errs.push('الحزمة مفيهاش ولا مرحلة.'); return errs; }
+  var seen={};
+  p.regions.forEach(function(r,ri){
+    var cn='المرحلة «'+(r.name||('رقم '+(ri+1)))+'»';
+    if(!r.id) errs.push(cn+': ناقص id.');
+    else if(seen[r.id]) errs.push(cn+': id مكرر.');
+    seen[r.id]=1;
+    if(!r.ideas || !r.ideas.length){ errs.push(cn+': مفيهاش ولا سؤال.'); return; }
+    r.ideas.forEach(function(it,ii){
+      var qn=cn+' / السؤال '+(ii+1);
+      [['q','السؤال'],['twin','السؤال التوأم']].forEach(function(pair){
+        var key=pair[0], label=pair[1], q=it[key];
+        if(!q){ errs.push(qn+' — '+label+': ناقص.'); return; }
+        if(!q.stem) errs.push(qn+' — '+label+': مفيش نص للسؤال.');
+        var opts=q.options||[];
+        if(opts.length<2){ errs.push(qn+' — '+label+': لازم اختيارين على الأقل.'); }
+        var oks=opts.filter(function(o){ return o && o.ok; });
+        if(oks.length!==1) errs.push(qn+' — '+label+': لازم إجابة صحيحة واحدة بس (لقيت '+oks.length+').');
+        opts.forEach(function(o,oi){
+          if(!o || !String(o.t||'').trim()) errs.push(qn+' — '+label+': الاختيار '+(oi+1)+' فاضي.');
+          if(o && !o.ok && !String(o.why||'').trim()) errs.push(qn+' — '+label+': الاختيار الغلط '+(oi+1)+' من غير شرح للمفهوم الغلط.');
+        });
+        if(!q.why) errs.push(qn+' — '+label+': مفيش سبب يوضّح ليه الصح صح.');
+      });
+    });
+  });
+  return errs;
+}
+
+/* how often does the correct answer sit in the same slot?
+   counted per stage, in plain Arabic, naming the questions. */
+function slotAudit(p){
+  var warns=[];
+  if(!p || !p.regions) return warns;
+  function auditList(name, list){
+    var n=0, by={};
+    list.forEach(function(q,qi){
+      var ci=correctIndex(q), cnt=((q&&q.options)||[]).length;
+      if(ci<0 || cnt<2) return;
+      n++;
+      var k=String(ci);
+      if(!by[k]) by[k]={c:0, qs:[]};
+      by[k].c++; by[k].qs.push(qi+1);
+    });
+    if(n<6) return;
+    Object.keys(by).forEach(function(k){
+      var b=by[k];
+      if(b.c/n < 0.5) return;
+      var nums=b.qs.slice(0,10).join('، ')+(b.qs.length>10?' …':'');
+      warns.push(name+': الإجابة الصح في المكان '+pgv(Number(k)+1)+' في '+pgv(b.c)+' من '+pgv(n)+
+        ' سؤال (الأسئلة '+nums+'). اللعبة بتخلط الاختيارات قبل العرض فالمشكلة مش هتبان للاعب، '+
+        'بس الحزمة نفسها لازم تتنوّع — رتّب الاختيارات بحيث الصح يتنقل.');
+    });
+  }
+  p.regions.forEach(function(r){
+    var list=[];
+    (r.ideas||[]).forEach(function(it){ if(it.q) list.push(it.q); if(it.twin) list.push(it.twin); });
+    auditList('المرحلة «'+(r.name||r.id)+'»', list);
+  });
+  var all=[];
+  p.regions.forEach(function(r){ (r.ideas||[]).forEach(function(it){ if(it.q) all.push(it.q); if(it.twin) all.push(it.twin); }); });
+  auditList('الحزمة كلها', all);
+  return warns;
+}
+
+/* ---------------- art direction: one flat palette per stage ---------------- */
+var INK='#16121a';
+var PALETTES=[
+  {bg1:'#FFE9C4', bg2:'#FFCFA3', far:'#E9AE7B', near:'#C87F5C', ledge:'#7B4630', ledgeTop:'#A9663F', accent:'#E4572E', sun:'#FFB35C', name:'الفجر'},
+  {bg1:'#D6EEE8', bg2:'#B7DED8', far:'#86BAB0', near:'#4E8A84', ledge:'#2C5A57', ledgeTop:'#3E7A73', accent:'#F2A541', sun:'#FFF0C2', name:'الضهر'},
+  {bg1:'#DCD5F2', bg2:'#BFB4E6', far:'#9A8CD0', near:'#6B5DA6', ledge:'#372E5E', ledgeTop:'#4E4280', accent:'#FF6B6B', sun:'#FFE9A8', name:'الليل'}
+];
+var BODY='#F2C14E', SCARF='#E4572E', SKIN='#F6D3AE';
+
+/* ---------------- state ---------------- */
+var PACKS=[], PACK=null, PACKWARN=[];
+var SAVEKEY='climb:v2';
+var S={coins:0, tools:{shoes:0,spring:0}, stage:0, done:{}, missed:{}, best:{}, cleared:0, plays:0, ctrl:'buttons', ctrlSet:false};
+var G={p:null, cam:0, plats:[], rest:null, respawn:null, q:null, shop:false, paused:true, view:'start',
+       fx:[], shake:0, frame:0, clearedStage:false, t:0};
+var IN={left:false,right:false,jump:false,jumpEdge:false};
+
+function loadSave(){
+  try{
+    var s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');
+    if(s && typeof s==='object'){
+      S.coins=+s.coins||0; S.stage=+s.stage||0; S.cleared=+s.cleared||0; S.plays=+s.plays||0;
+      S.tools={shoes:(s.tools&&+s.tools.shoes)||0, spring:(s.tools&&+s.tools.spring)||0};
+      S.done=s.done||{}; S.missed=s.missed||{}; S.best=s.best||{};
+      S.ctrlSet=!!s.ctrlSet;
+      S.ctrl=(s.ctrl==='tilt'||s.ctrl==='mouse')?s.ctrl:'buttons';
+    }
+  }catch(e){}
+}
+function saveGame(){ try{ localStorage.setItem(SAVEKEY, JSON.stringify(S)); }catch(e){} }
+function resetSave(){ S={coins:0,tools:{shoes:0,spring:0},stage:0,done:{},missed:{},best:{},cleared:0,plays:0,ctrl:S.ctrl,ctrlSet:S.ctrlSet}; saveGame(); }
+
+/* ---------------- layout: hand-placed ledges, same every run ---------------- */
+var W0=480, CORE_H=700, GRAV=0.62, SPEED=4.4, JUMPV=-13.2;
+var SHOES_MUL=1.22, SPRING_MUL=1.10;
+
+/* x/w are fractions of the 480-wide column; dy is the climb from the ledge before */
+var LAYOUTS=[
+  [ {ground:true},
+    {dy:104, x:0.24, w:0.30},
+    {dy:100, x:0.56, w:0.28},
+    {dy:112, x:0.20, w:0.46, rest:0},
+    {dy:104, x:0.56, w:0.28},
+    {dy:108, x:0.22, w:0.28},
+    {dy:112, x:0.16, w:0.50, rest:1, shop:true},
+    {dy:192, x:0.34, w:0.30, gate:'shoes'},
+    {dy:106, x:0.54, w:0.44, rest:2},
+    {dy:112, x:0.28, w:0.36, summit:true}
+  ],
+  [ {ground:true},
+    {dy:104, x:0.28, w:0.28},
+    {dy:106, x:0.58, w:0.26},
+    {dy:110, x:0.18, w:0.44, rest:0},
+    {dy:106, x:0.60, w:0.26},
+    {dy:112, x:0.20, w:0.28},
+    {dy:108, x:0.14, w:0.48, rest:1, shop:true},
+    {dy:232, x:0.32, w:0.30, gate:'spring'},
+    {dy:104, x:0.56, w:0.42, rest:2},
+    {dy:112, x:0.26, w:0.36, summit:true}
+  ],
+  [ {ground:true},
+    {dy:106, x:0.22, w:0.26},
+    {dy:104, x:0.54, w:0.24},
+    {dy:110, x:0.16, w:0.44, rest:0},
+    {dy:108, x:0.58, w:0.26},
+    {dy:112, x:0.18, w:0.26},
+    {dy:106, x:0.14, w:0.46, rest:1, shop:true},
+    {dy:200, x:0.34, w:0.30, gate:'shoes'},
+    {dy:106, x:0.56, w:0.28},
+    {dy:108, x:0.30, w:0.42, rest:2},
+    {dy:230, x:0.34, w:0.30, gate:'spring'},
+    {dy:110, x:0.28, w:0.36, summit:true}
+  ]
+];
+
+function buildStage(i){
+  var L=LAYOUTS[i%LAYOUTS.length], y=900, out=[];
+  L.forEach(function(o,k){
+    if(k>0) y-=o.dy;
+    var w=(o.w||1)*W0, x=V.x0+(o.x||0)*W0;
+    out.push({x:x, y:y, w:w, ground:!!o.ground, rest:(o.rest==null?null:o.rest),
+              shop:!!o.shop, gate:o.gate||null, summit:!!o.summit, seed:k,
+              hasIdea:(o.rest!=null && !!stageIdeas(i)[o.rest])});
+  });
+  G.plats=out;
+  G.stageTop=out[out.length-1].y;
+  G.groundY=out[0].y;
+}
+function stageIdeas(i){
+  var r=PACK.regions[i%PACK.regions.length];
+  return (r&&r.ideas)||[];
+}
+function stageRegion(i){ return PACK.regions[i%PACK.regions.length]; }
+
+
+/* ---------------- tilt control: an option, never the only way ---------------- */
+var TILT={supported:false, active:false, raw:null, zero:null, val:0, hasReading:false, timer:null};
+var DEAD_ZONE=7, FULL_TILT=26;
+
+var MOUSE={x:null, active:false};
+function finePointer(){
+  try{
+    if(window.matchMedia && window.matchMedia('(pointer:fine)').matches) return true;
+    if(window.matchMedia && window.matchMedia('(hover:hover)').matches) return true;
+  }catch(e){}
+  return !tiltSupported();     /* no touch sensor: it is a machine with a pointer */
+}
+function mouseAvailable(){ return finePointer(); }
+function ctrlSwitchable(){ return TILT.supported || mouseAvailable(); }
+function mouseAxis(){
+  if(!MOUSE.active || MOUSE.x==null || !G.p) return null;
+  var wx=MOUSE.x/V.scale, cx=G.p.x+G.p.w/2, off=wx-cx;
+  var dead=W0*0.05, full=W0*0.30;
+  if(Math.abs(off)<=dead) return 0;                       /* a resting hand does not drift him */
+  var a=Math.min(1,(Math.abs(off)-dead)/(full-dead));     /* proportional, so he can nudge */
+  return off>0?a:-a;
+}
+function tiltSupported(){
+  if(typeof window.DeviceOrientationEvent==='undefined') return false;
+  var touch=(('ontouchstart' in window) || (navigator.maxTouchPoints||0)>0);
+  return touch;
+}
+function onOrient(e){
+  if(!e) return;
+  var g=(e.gamma!=null)?e.gamma:null;
+  if(g==null) g=(e.beta!=null)?(e.beta-90):null;   /* held flat: fall back to the other axis */
+  if(g==null || !isFinite(g)) return;
+  TILT.raw=g;
+  if(!TILT.hasReading){ TILT.hasReading=true; if(TILT.zero==null) TILT.zero=g; }
+}
+function tiltAxis(){
+  if(!TILT.active || !TILT.hasReading || TILT.raw==null) return null;
+  var zero=(TILT.zero==null?0:TILT.zero);
+  var d=TILT.raw-zero;
+  var a=0;
+  if(Math.abs(d)>DEAD_ZONE){
+    a=Math.min(1,(Math.abs(d)-DEAD_ZONE)/(FULL_TILT-DEAD_ZONE));
+    if(d<0) a=-a;
+  }
+  TILT.val=TILT.val+(a-TILT.val)*0.22;      /* smoothing, so he does not jitter */
+  if(Math.abs(TILT.val)<0.02) TILT.val=0;
+  return TILT.val;
+}
+function startTilt(){
+  S.ctrl='tilt'; S.ctrlSet=true; TILT.active=true; TILT.hasReading=false; TILT.zero=null; TILT.val=0;
+  window.addEventListener('deviceorientation', onOrient, true);
+  saveGame();
+  G.calib=true; G.paused=true; renderUI();
+  clearTimeout(TILT.timer);
+  TILT.timer=setTimeout(function(){
+    if(!TILT.hasReading){
+      S.ctrl='buttons'; TILT.active=false; saveGame();
+      G.calib=false; G.paused=!!(G.q||G.shop||G.menu||G.view!=='play');
+      toast('الجهاز ده مفيش فيه حساس ميل — رجعنا للأزرار');
+      renderUI();
+    }
+  },2600);
+}
+function nextCtrl(){
+  if(S.ctrl==='buttons') return TILT.supported?'tilt':(mouseAvailable()?'mouse':'buttons');
+  if(S.ctrl==='tilt') return mouseAvailable()?'mouse':'buttons';
+  return 'buttons';
+}
+function setCtrl(mode){
+  if(mode===S.ctrl) return;
+  if(mode==='tilt'){
+    var D=window.DeviceOrientationEvent;
+    if(D && typeof D.requestPermission==='function'){
+      try{
+        D.requestPermission().then(function(r){
+          if(r==='granted') startTilt();
+          else { toast('المتصفح رفض الحساس — هنكمل بالأزرار'); renderUI(); }
+        }).catch(function(){ toast('المتصفح رفض الحساس — هنكمل بالأزرار'); renderUI(); });
+      }catch(e){ toast('المتصفح رفض الحساس — هنكمل بالأزرار'); renderUI(); }
+      return;
+    }
+    startTilt(); return;
+  }
+  S.ctrl=mode; S.ctrlSet=true; TILT.active=false; TILT.val=0; G.calib=false;
+  if(G.view==='play'&&!G.q&&!G.shop&&!G.menu) G.paused=false;
+  saveGame();
+  toast(mode==='mouse'?'الولد بيتبع الماوس — والكليك بينطّه':'رجعنا للأزرار');
+  renderUI();
+}
+function toggleCtrl(){ setCtrl(nextCtrl()); }
+function doCalib(){
+  if(TILT.raw!=null) TILT.zero=TILT.raw;
+  TILT.val=0; G.calib=false;
+  if(G.view==='play'&&!G.q&&!G.shop&&!G.menu) G.paused=false;
+  saveGame(); toast('اتضبط على الوضع ده'); renderUI();
+}
+
+/* ---------------- sound: a few synthesised blips, no files ---------------- */
+var AC=null, MUTE=false;
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ AC=null; } } return AC; }
+function tone(f1,f2,dur,type,vol){
+  if(MUTE) return; var a=ac(); if(!a) return;
+  try{
+    var o=a.createOscillator(), g=a.createGain();
+    o.type=type||'square'; o.frequency.setValueAtTime(f1,a.currentTime);
+    if(f2) o.frequency.exponentialRampToValueAtTime(Math.max(40,f2),a.currentTime+dur);
+    g.gain.setValueAtTime(vol||0.06,a.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,a.currentTime+dur);
+    o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime+dur+0.02);
+  }catch(e){}
+}
+function sfx(k){
+  if(k==='jump') tone(420,660,0.11,'square',0.05);
+  else if(k==='jump2') tone(560,880,0.13,'triangle',0.06);
+  else if(k==='land') tone(180,110,0.08,'sine',0.07);
+  else if(k==='coin'){ tone(880,1180,0.09,'square',0.05); setTimeout(function(){ tone(1180,1560,0.09,'square',0.045); },80); }
+  else if(k==='ok'){ tone(660,990,0.1,'triangle',0.06); setTimeout(function(){ tone(990,1320,0.14,'triangle',0.055); },95); }
+  else if(k==='no'){ tone(200,120,0.2,'sawtooth',0.05); }
+  else if(k==='buy'){ tone(520,780,0.1,'square',0.05); setTimeout(function(){ tone(780,1040,0.12,'square',0.045); },90); }
+  else if(k==='fall'){ tone(300,90,0.25,'sine',0.06); }
+  else if(k==='clear'){ [0,110,220,330].forEach(function(d,i){ setTimeout(function(){ tone([523,659,784,1046][i],[659,784,1046,1318][i],0.16,'triangle',0.05); },d); }); }
+}
+
+/* ---------------- player / physics ---------------- */
+function newPlayer(){ return {x:0,y:0,w:30,h:42,vx:0,vy:0,onGround:false,face:1,jumps:0,coyote:0,squash:0,anim:0}; }
+function startStage(i){
+  G.stageIdx=i; buildStage(i);
+  G.q=null; G.shop=false; G.rest=null; G.respawn=null; G.visited={}; G.fx=[]; G.clearedStage=false;
+  var p=G.p=newPlayer(), g=G.plats[0];
+  p.x=V.x0+W0*0.38; p.y=g.y-p.h; p.onGround=true;
+  G.cam=g.y-V.h+172;
+  G.view='play'; G.paused=false;
+}
+function respawn(){
+  var p=G.p;
+  if(!G.respawn){ var g=G.plats[0]; G.respawn={x:V.x0+W0*0.38, y:g.y-p.h}; }
+  p.x=G.respawn.x; p.y=G.respawn.y; p.vx=0; p.vy=0; p.onGround=true; p.jumps=0; p.squash=0.4;
+  G.cam=p.y-V.h*0.62;
+  G.shake=7; sfx('fall');
+  toast('رجعت لآخر منصة راحة — فلوسك وأدواتك معاك');
+  renderUI();
+}
+function onLand(pl){
+  if(pl.summit){ if(!G.clearedStage) clearStage(); return; }
+  if(pl.rest!=null){
+    G.respawn={x:pl.x+pl.w/2-G.p.w/2, y:pl.y-G.p.h};
+    if(pl.hasIdea){
+      G.rest=pl;
+      var key=G.stageIdx+':'+pl.rest;
+      if(!G.visited[key]){ G.visited[key]=1; ask(pl.rest,'q'); }
+    }
+  }
+  renderUI();
+}
+function toast(t){ G.toast={t:t, until:G.frame+150}; renderUI(); }
+
+function step(){
+  G.frame++;
+  var p=G.p; if(!p) return;
+  var mul=1;
+  if(S.tools.shoes) mul*=SHOES_MUL;
+  if(S.tools.spring) mul*=SPRING_MUL;
+  var sp=SPEED*(S.tools.shoes?1.12:1);
+  var ax=(IN.left?-1:0)+(IN.right?1:0);
+  if(ax===0 && S.ctrl==='tilt'){ var ta=tiltAxis(); if(ta!=null) ax=clamp(ta,-1,1); }
+  if(ax===0 && S.ctrl==='mouse'){ var ma=mouseAxis(); if(ma!=null) ax=clamp(ma,-1,1); }
+  p.vx=ax*sp;
+  if(ax) p.face=ax;
+  if(p.onGround) p.coyote=7; else if(p.coyote>0) p.coyote--;
+  if(IN.jumpEdge){
+    IN.jumpEdge=false;
+    if(p.onGround || p.coyote>0){
+      p.vy=JUMPV*mul; p.onGround=false; p.coyote=0; p.jumps=1; p.squash=-0.55; G.jumped=true;
+      sfx('jump'); dust(p.x+p.w/2,p.y+p.h,5);
+    } else if(S.tools.spring && p.jumps<2){
+      p.vy=JUMPV*mul*0.92; p.jumps=2; p.squash=-0.55; sfx('jump2'); ring(p.x+p.w/2,p.y+p.h);
+    }
+  }
+  p.vy+=GRAV; if(p.vy>18) p.vy=18;
+  var prevBottom=p.y+p.h;
+  p.x+=p.vx; p.y+=p.vy;
+  p.x=clamp(p.x, V.x0+6, V.x0+W0-6-p.w);
+  var landed=null;
+  if(p.vy>=0){
+    for(var i=0;i<G.plats.length;i++){
+      var pl=G.plats[i];
+      if(p.x+p.w>pl.x+2 && p.x<pl.x+pl.w-2 && prevBottom<=pl.y+1 && p.y+p.h>=pl.y){ landed=pl; break; }
+    }
+  }
+  if(landed){
+    p.y=landed.y-p.h; p.vy=0; p.onGround=true; p.jumps=0; p.squash=0.5;
+    sfx('land'); dust(p.x+p.w/2,p.y+p.h,7);
+    onLand(landed);
+  } else if(p.vy>0){ p.onGround=false; }
+  if(p.onGround && Math.abs(p.vx)>0.2) p.anim+=0.24; else p.anim=0;
+  p.squash=lerp(p.squash,0,0.18);
+  var target=p.y-V.h*0.62;
+  if(target<G.cam) G.cam=lerp(G.cam,target,0.22);
+  if(G.stageTop!=null) G.cam=Math.max(G.cam, G.stageTop-190);
+  if(p.y>G.cam+V.h+60) respawn();
+  for(var f=G.fx.length-1;f>=0;f--){
+    var q=G.fx[f]; q.x+=q.vx; q.y+=q.vy; q.vy+=q.g; q.life--;
+    if(q.life<=0) G.fx.splice(f,1);
+  }
+  G.shake=lerp(G.shake,0,0.14);
+}
+function dust(x,y,n){
+  for(var i=0;i<n;i++) G.fx.push({x:x,y:y,vx:(Math.random()-0.5)*2.6,vy:-Math.random()*1.6,g:0.08,life:22+Math.random()*14,r:2+Math.random()*2.6,c:'#EFE2C8',t:'dust'});
+}
+function ring(x,y){
+  for(var i=0;i<10;i++){ var a=Math.PI*2*i/10; G.fx.push({x:x,y:y,vx:Math.cos(a)*2.2,vy:Math.sin(a)*2.2,g:0.02,life:18,r:2.4,c:'#FFE9A8',t:'dust'}); }
+}
+function coinFx(x,y,n){
+  for(var i=0;i<n;i++) G.fx.push({x:x,y:y,vx:(Math.random()-0.5)*4,vy:-1-Math.random()*3,g:0.14,life:34,r:3.4,c:'#F2C14E',t:'coin'});
+}
+
+/* ---------------- questions ---------------- */
+function ask(ideaIdx, mode){
+  var list=stageIdeas(G.stageIdx), idea=list[ideaIdx];
+  if(!idea) return;
+  var q=(mode==='twin'?idea.twin:idea.q)||idea.q;
+  if(!q) return;
+  G.q={idea:ideaIdx, mode:mode, q:q, order:optionOrder(q), picked:null, revealed:false, gain:0};
+  G.paused=true; renderUI();
+}
+function closeQ(){ G.q=null; G.shop=false; G.paused=false; renderUI(); }
+function answerQ(origIdx){
+  var g=G.q; if(!g||g.revealed) return;
+  var o=g.q.options[origIdx]; if(!o) return;
+  var idea=stageIdeas(G.stageIdx)[g.idea];
+  var key=G.stageIdx+'/'+((idea&&idea.id)||g.idea);
+  if(o.ok){
+    var base=30+8*G.stageIdx;
+    var tkey=key+'/t';
+    var first=(g.mode==='twin') ? !S.done[tkey] : !S.done[key];
+    g.gain=first?(g.mode==='twin'?base*2:base):0;
+    S.coins+=g.gain;
+    if(g.mode==='twin') S.done[tkey]=1; else S.done[key]=1;
+    delete S.missed[key]; saveGame(); sfx('ok'); coinFx(V.w/2, V.h*0.5, 14);
+  } else {
+    g.gain=0; sfx('no');
+    if(g.mode==='twin'){
+      var r=stageRegion(G.stageIdx);
+      S.missed[key]={page:(g.q.study&&g.q.study.page)||r.pages||'', label:(idea&&idea.label)||'', why:(o.why||'')};
+      saveGame();
+    }
+  }
+  g.picked=origIdx; g.revealed=true; renderUI();
+}
+function clearStage(){
+  G.clearedStage=true; G.paused=true; G.view='clear';
+  S.cleared=Math.max(S.cleared,G.stageIdx+1); saveGame(); sfx('clear');
+  renderUI();
+}
+
+/* ---------------- canvas ---------------- */
+var cv=null, ctx=null;
+var V={w:0,h:0,scale:1,x0:0,dpr:1};
+
+function resize(){
+  cv=$('cv'); if(!cv) return; ctx=cv.getContext('2d');
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var cssW=window.innerWidth, cssH=window.innerHeight;
+  cv.width=Math.round(cssW*dpr); cv.height=Math.round(cssH*dpr);
+  cv.style.width=cssW+'px'; cv.style.height=cssH+'px';
+  var oldX0=V.x0;
+  V.dpr=dpr; V.scale=Math.min(cssW/W0, cssH/CORE_H);
+  V.w=cssW/V.scale; V.h=cssH/V.scale; V.x0=V.w/2-W0/2;
+  var dx=V.x0-oldX0;
+  if(G.p){ G.p.x+=dx; if(G.respawn) G.respawn.x+=dx; }
+  if(G.plats && G.plats.length) buildStage(G.stageIdx);
+}
+function setWorld(par){
+  var k=V.scale*V.dpr;
+  ctx.setTransform(k,0,0,k, 0, -G.cam*par*k);
+}
+function rr(x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+function ridge(par, color, baseY, amp, seed){
+  setWorld(par);
+  var bottom=G.cam*par+V.h+120;
+  var step=V.w/8;
+  ctx.beginPath();
+  ctx.moveTo(-40, bottom);
+  for(var x=-40;x<=V.w+step;x+=step){
+    var yy=baseY+Math.sin(x/step*1.15+seed*1.7)*amp+Math.sin(x/step*0.55+seed*3.1)*amp*0.55;
+    ctx.lineTo(x,yy);
+  }
+  ctx.lineTo(V.w+step, bottom); ctx.closePath();
+  ctx.fillStyle=color; ctx.fill();
+}
+function drawLedge(pl, pal){
+  var shadow=4;
+  ctx.fillStyle=INK;
+  rr(pl.x+shadow, pl.y+shadow, pl.w, 16, 5); ctx.fill();
+  ctx.fillStyle=pal.ledge;
+  rr(pl.x, pl.y, pl.w, 16, 5); ctx.fill();
+  ctx.fillStyle=pal.ledgeTop;
+  rr(pl.x+3, pl.y+3, pl.w-6, 6, 3); ctx.fill();
+  ctx.lineWidth=4; ctx.strokeStyle=INK;
+  rr(pl.x, pl.y, pl.w, 16, 5); ctx.stroke();
+  if(pl.rest!=null && pl.hasIdea){
+    /* the kiosk: a flat sign on a post, one accent colour */
+    var kx=pl.x+pl.w/2, ky=pl.y;
+    ctx.strokeStyle=INK; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.moveTo(kx,ky); ctx.lineTo(kx,ky-22); ctx.stroke();
+    ctx.fillStyle=pal.accent; rr(kx-15,ky-50,30,30,7); ctx.fill();
+    ctx.strokeStyle=INK; ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.font='bold 20px "Noto Naskh Arabic",Tahoma,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('؟', kx, ky-33);
+  }
+  if(pl.summit){
+    var fx=pl.x+pl.w-26, fy=pl.y;
+    ctx.strokeStyle=INK; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.moveTo(fx,fy); ctx.lineTo(fx,fy-58); ctx.stroke();
+    ctx.fillStyle=pal.accent;
+    ctx.beginPath(); ctx.moveTo(fx,fy-58); ctx.lineTo(fx+34,fy-46); ctx.lineTo(fx,fy-34); ctx.closePath();
+    ctx.fill(); ctx.lineWidth=4; ctx.strokeStyle=INK; ctx.stroke();
+  }
+  if(pl.gate){
+    /* a wooden sign hanging under the ledge, in the gap you cannot cross yet */
+    var gx=pl.x+pl.w*0.22, gy=pl.y;
+    ctx.strokeStyle=INK; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.moveTo(gx,gy+14); ctx.lineTo(gx,gy+30); ctx.stroke();
+    var label=(pl.gate==='shoes'?'كوتشي النطة':'السوستة');
+    ctx.font='bold 15px "Noto Naskh Arabic",Tahoma,sans-serif';
+    var tw=ctx.measureText(label).width+18;
+    ctx.fillStyle='#F6E7C1'; rr(gx-tw/2, gy+30, tw, 26, 6); ctx.fill();
+    ctx.strokeStyle=INK; ctx.lineWidth=3; ctx.stroke();
+    ctx.fillStyle=INK; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(label, gx, gy+43);
+  }
+}
+function drawPlayer(p, pal){
+  var sq=p.squash;
+  var w=p.w*(1+sq*0.26), h=p.h*(1-sq*0.26);
+  var cx=p.x+p.w/2, bottom=p.y+p.h, y=bottom-h, f=p.face;
+  ctx.lineWidth=4; ctx.strokeStyle=INK; ctx.lineJoin='round'; ctx.lineCap='round';
+  var st=(Math.abs(p.vx)>0.2 && p.onGround)? (Math.floor(p.anim)%2? 1:-1) : 0;
+  /* shoes */
+  ctx.fillStyle='#2E2A33';
+  rr(cx-w*0.36+st*3, bottom-h*0.15, w*0.32, h*0.15, 3); ctx.fill(); ctx.stroke();
+  rr(cx+w*0.04-st*3, bottom-h*0.15, w*0.32, h*0.15, 3); ctx.fill(); ctx.stroke();
+  /* scarf tail behind him */
+  var flap=Math.sin(G.frame*0.2)*4;
+  ctx.fillStyle=SCARF;
+  ctx.beginPath();
+  ctx.moveTo(cx-f*w*0.10, y+h*0.30);
+  ctx.lineTo(cx-f*(w*0.82), y+h*0.34+flap);
+  ctx.lineTo(cx-f*(w*0.56), y+h*0.54+flap*0.6);
+  ctx.lineTo(cx-f*w*0.10, y+h*0.48);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  /* body */
+  ctx.fillStyle=BODY;
+  rr(cx-w*0.30, y+h*0.38, w*0.60, h*0.34, 8); ctx.fill(); ctx.stroke();
+  /* collar */
+  ctx.fillStyle=SCARF;
+  rr(cx-w*0.30, y+h*0.29, w*0.60, h*0.10, 4); ctx.fill(); ctx.stroke();
+  /* head */
+  ctx.fillStyle=SKIN;
+  ctx.beginPath(); ctx.arc(cx, y+h*0.18, w*0.38, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#2E2A33';
+  ctx.beginPath(); ctx.arc(cx, y+h*0.13, w*0.38, Math.PI*1.02, Math.PI*1.98); ctx.fill();
+  /* eyes */
+  ctx.fillStyle=INK;
+  ctx.beginPath(); ctx.arc(cx+f*w*0.13, y+h*0.19, 2.3, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx-f*w*0.07, y+h*0.19, 2.3, 0, Math.PI*2); ctx.fill();
+}
+function draw(){
+  if(!ctx) return;
+  var pal=PALETTES[G.stageIdx%PALETTES.length];
+  ctx.setTransform(1,0,0,1,0,0);
+  var grd=ctx.createLinearGradient(0,0,0,cv.height);
+  grd.addColorStop(0,pal.bg1); grd.addColorStop(1,pal.bg2);
+  ctx.fillStyle=grd; ctx.fillRect(0,0,cv.width,cv.height);
+  /* the sun / moon, one flat circle per stage */
+  ctx.fillStyle=pal.sun;
+  ctx.beginPath(); ctx.arc(cv.width*0.78, cv.height*0.22, Math.min(cv.width,cv.height)*0.16, 0, Math.PI*2); ctx.fill();
+  ridge(0.34, pal.far, 820, 42, 2+G.stageIdx);
+  ridge(0.62, pal.near, 940, 30, 5+G.stageIdx);
+  setWorld(1);
+  G.plats.forEach(function(pl){ drawLedge(pl, pal); });
+  if(G.p) drawPlayer(G.p, pal);
+  if(G.p && G.stageIdx===0 && !G.jumped && G.view==='play'){
+    var hx=G.p.x+G.p.w/2, hy=G.p.y-26;
+    ctx.font='bold 17px "Noto Naskh Arabic",Tahoma,sans-serif';
+    var tw=ctx.measureText('دوس نطة').width+22;
+    ctx.fillStyle='#FBF3E4'; rr(hx-tw/2, hy-26, tw, 28, 8); ctx.fill();
+    ctx.strokeStyle=INK; ctx.lineWidth=3; ctx.stroke();
+    ctx.fillStyle=INK; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('دوس نطة', hx, hy-12);
+  }
+  G.fx.forEach(function(q){
+    ctx.fillStyle=q.c;
+    ctx.beginPath(); ctx.arc(q.x,q.y,q.r,0,Math.PI*2); ctx.fill();
+  });
+}
+
+/* ---------------- UI ---------------- */
+var TOOLS={
+  shoes:{name:'كوتشي النطة', price:60, desc:'نطة أعلى ٢٢٪ وأسرع شوية. من غيره الحتة اللي بعد منصة البازار مش بتتوصل.'},
+  spring:{name:'السوستة', price:150, desc:'نطة تانية وإنت في الهوا. بتفتح الحتة العالية اللي النطة الواحدة مش بتوصلها.'}
+};
+function coinIcon(){ return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#F2C14E" stroke="#16121a" stroke-width="2.5"/><path d="M12 7v10M9 10h6" stroke="#16121a" stroke-width="2" stroke-linecap="round"/></svg>'; }
+function gearIcon(){ return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#16121a" stroke-width="2.4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="#16121a" stroke-width="2.2" stroke-linecap="round"/></svg>'; }
+function sndIcon(){ return MUTE
+  ? '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#16121a"/><path d="M16 9l5 6M21 9l-5 6" stroke="#16121a" stroke-width="2.2" stroke-linecap="round"/></svg>'
+  : '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#16121a"/><path d="M16 8.5a4.5 4.5 0 0 1 0 7M18.5 6a8 8 0 0 1 0 12" stroke="#16121a" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>'; }
+function tiltIcon(){ return '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="8" y="3" width="8" height="18" rx="2" fill="none" stroke="#16121a" stroke-width="2.2"/><path d="M3 12h3M18 12h3" stroke="#16121a" stroke-width="2.2" stroke-linecap="round"/><path d="M4 9l-1 3 1 3M20 9l1 3-1 3" stroke="#16121a" stroke-width="2" stroke-linecap="round" fill="none"/></svg>'; }
+function arrowIcon(dir){ return '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M'+(dir<0?'16 5 L8 12 L16 19':'8 5 L16 12 L8 19')+'" fill="none" stroke="#16121a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+
+function stageName(){ var r=stageRegion(G.stageIdx); return r?(r.name||('مرحلة '+(G.stageIdx+1))):''; }
+function ledgesTotal(){ return G.plats.filter(function(p){ return !p.ground; }).length; }
+function ledgesClimbed(){
+  var p=G.p; if(!p) return 0;
+  var n=0;
+  G.plats.forEach(function(pl){ if(!pl.ground && pl.y>=p.y) n++; });
+  return n;
+}
+function hudHTML(){
+  if(G.view==='start'||G.q||G.shop||G.menu||G.view==='clear'||G.view==='win') return '';
+  var climbed=ledgesClimbed(), total=ledgesTotal();
+  var frac=total?climbed/total:0;
+  return '<div class="hud">'+
+    '<div class="hcoins">'+coinIcon()+'<b>'+pgv(S.coins)+'</b></div>'+
+    '<div class="hstage">'+esc(stageName())+'</div>'+
+    (ctrlSwitchable()?'<button class="hicon wide'+(S.ctrl==='tilt'?' on':'')+'" data-act="ctrl" aria-label="طريقة التحكم">'+
+       tiltIcon()+'<span>'+(S.ctrl==='tilt'?'ميل':'أزرار')+'</span></button>':'')+
+    '<button class="hicon" data-act="mute" aria-label="الصوت">'+sndIcon()+'</button>'+
+    '<button class="hicon" data-act="menu" aria-label="القائمة">'+gearIcon()+'</button>'+
+    '<div class="hbar"><i style="height:'+Math.round(frac*100)+'%"></i><span>'+pgv(climbed)+' من '+pgv(total)+'</span></div>'+
+  '</div>';
+}
+function startHTML(){
+  var resume=S.cleared>0 && S.stage>0;
+  return '<div class="veil startveil"><div class="start">'+
+    '<div class="kicker">'+esc(PACK.lesson||PACK.subtitle||'لعبة علوم')+'</div>'+
+    '<h1 class="title">الطلعة</h1>'+
+    '<p class="sub">اطلع منصة ورا منصة. على منصات الراحة بتجاوب سؤال — الإجابة الصح بتدفع عملات، '+
+    'والعملات بتشتري عدّة تطلع بيك أعلى.</p>'+
+    '<button class="big" data-act="play">'+(resume?'كمّل الطلعة':'ابدأ الطلعة')+'</button>'+
+    (resume?'<button class="ghost" data-act="restart">ابدأ من المرحلة الأولى</button>':'')+
+    '<div class="mini">'+pgv(PACK.regions.length)+' مراحل · كل مرحلة بلونها وأسئلتها</div>'+
+    '<div class="mini keys">على اللاب: حرّك الماوس والولد يتبعه، والكليك بينطّه · أو الأسهم والمسافة · على الموبايل: الأزرار تحت أو الميل</div>'+
+    (PACKWARN.length?'<div class="packwarn"><b>تحذير على الحزمة:</b> '+PACKWARN[0]+(PACKWARN.length>1?' <span class="more">(+'+(PACKWARN.length-1)+' تحذير)</span>':'')+'</div>':'')+
+  '</div></div>';
+}
+function qHTML(){
+  var g=G.q, q=g.q, r=stageRegion(G.stageIdx);
+  var letters=['أ','ب','ج','د','هـ'];
+  var opts=g.order.map(function(oi,di){
+    var o=q.options[oi]||{};
+    var cls='opt';
+    if(g.revealed) cls+= o.ok?' correct':(oi===g.picked?' wrong':' dim');
+    return '<button class="'+cls+'" data-act="ans" data-i="'+oi+'"'+(g.revealed?' disabled':'')+'>'+
+      '<span class="ltr">'+letters[di]+'</span><span class="tx">'+rich(o.t)+'</span></button>';
+  }).join('');
+  var fb='';
+  if(g.revealed){
+    var chosen=q.options[g.picked]||{}, right=q.options[correctIndex(q)]||{};
+    var st=q.study||{};
+    var book=(st.section||st.page||r.pages)?'<div class="book">راجع في الكتاب: '+
+      (st.page?'<b>ص '+pgv(st.page)+'</b> ':'')+(st.section?rich(st.section):(r.pages?'<b>ص '+pgv(r.pages)+'</b>':''))+'</div>':'';
+    if(chosen.ok){
+      fb='<div class="fb ok"><div class="hd">صح</div>'+
+        '<div class="gain">+'+pgv(g.gain)+' عملة</div>'+
+        '<div class="why"><b>ليه؟</b> '+rich(q.why)+'</div>'+book+
+        '<button class="big" data-act="cont">كمّل</button></div>';
+    } else {
+      fb='<div class="fb no"><div class="hd">مش دي</div>'+
+        '<div class="mis"><b>اللي اخترته معناه:</b> '+rich(chosen.why||'')+'</div>'+
+        '<div class="why"><b>الصح: '+rich(right.t)+'</b><br>'+rich(q.why)+'</div>'+book+
+        '<button class="big" data-act="cont">'+(g.mode==='q'?'كمّل — والتوأم مستنيك على المنصة':'كمّل')+'</button></div>';
+    }
+  }
+  var label=(g.mode==='twin')?'توأم السؤال':'سؤال المنصة';
+  return '<div class="veil qveil"><div class="qcard'+(g.revealed?' revealed':'')+'">'+
+    '<div class="qhead"><span class="qtag">'+label+'</span><span class="qcastle">'+esc(stageName())+'</span></div>'+
+    '<div class="stem">'+rich(q.stem)+'</div>'+opts+fb+
+    '<div class="qtip">الإجابة الصح بتدفع '+pgv(30+8*G.stageIdx)+(g.mode==='twin'?' × ٢':'')+' عملة</div>'+
+  '</div></div>';
+}
+function shopHTML(){
+  var keys=['shoes','spring'], rows=keys.map(function(k){
+    var t=TOOLS[k], owned=!!S.tools[k], can=S.coins>=t.price;
+    return '<div class="item'+(owned?' owned':'')+'">'+
+      '<div class="it">'+esc(t.name)+'</div>'+
+      '<div class="idesc">'+esc(t.desc)+'</div>'+
+      (owned?'<div class="iown">معاك</div>':
+        '<button class="buy'+(can?'':' off')+'" data-act="buy" data-k="'+k+'">'+pgv(t.price)+' عملة</button>')+
+    '</div>';
+  }).join('');
+  return '<div class="veil"><div class="card shop">'+
+    '<div class="qhead"><span class="qtag">البازار</span><span class="qcastle">'+pgv(S.coins)+' عملة</span></div>'+
+    rows+
+    '<div class="muted">مفيش عملات كفاية؟ اقفل البازار وجاوب سؤال على المنصة.</div>'+
+    '<button class="big" data-act="closeshop">رجوع للطلعة</button>'+
+  '</div></div>';
+}
+function clearHTML(){
+  var missed=Object.keys(S.missed).map(function(k){ return S.missed[k]; });
+  var next=G.stageIdx+1;
+  var isLast=next>=PACK.regions.length;
+  return '<div class="veil"><div class="card clear">'+
+    '<div class="qtag">آخر المرحلة</div>'+
+    '<h2>وصلت لآخر «'+esc(stageName())+'»</h2>'+
+    '<div class="rows">'+
+      '<div><span>عملاتك</span><b>'+pgv(S.coins)+'</b></div>'+
+      '<div><span>عدّتك</span><b>'+(S.tools.shoes?'كوتشي':'—')+(S.tools.spring?' + سوستة':'')+'</b></div>'+
+    '</div>'+
+    (missed.length?'<div class="plan"><b>محتاج مراجعة:</b><ul>'+missed.slice(0,6).map(function(m){
+      return '<li>'+esc(m.label||'فكرة')+(m.page?' — ص '+pgv(m.page):'')+'</li>'; }).join('')+'</ul></div>':'')+
+    '<button class="big" data-act="'+(isLast?'win':'next')+'">'+(isLast?'شوف النتيجة':'المرحلة اللي بعدها')+'</button>'+
+  '</div></div>';
+}
+function winHTML(){
+  return '<div class="veil"><div class="card clear">'+
+    '<div class="qtag">خلصت الطلعة</div>'+
+    '<h2>وصلت للقمة '+pgv(PACK.regions.length)+' مراحل</h2>'+
+    '<div class="rows"><div><span>عملاتك</span><b>'+pgv(S.coins)+'</b></div>'+
+    '<div><span>مراحل خلصتها</span><b>'+pgv(S.cleared)+'</b></div></div>'+
+    '<button class="big" data-act="restart">العب من الأول</button>'+
+  '</div></div>';
+}
+function calibHTML(){
+  return '<div class="veil"><div class="card shop calibcard">'+
+    '<div class="qtag">تحكم بالميل</div>'+
+    '<h2>امسك الموبايل بالوضع اللي تحبه</h2>'+
+    '<p class="muted">وبعدين دوس «اضبط». الوضع اللي إيدك فيه دلوقتي يبقى هو الوسط، وميل من غير ما تلمس الشاشة يحرّك الولد. '+
+    'الأزرار لسه تحت لو حبيت ترجع لها.</p>'+
+    '<button class="big" data-act="calib">اضبط على الوضع ده</button>'+
+    '<button class="ghost" data-act="ctrl">رجّعني للأزرار</button>'+
+  '</div></div>';
+}
+function menuHTML(){
+  var rows='';
+  rows+='<button class="big" data-act="resume">كمّل</button>';
+  rows+='<button class="ghost" data-act="mute">'+(MUTE?'شغّل الصوت':'اقفل الصوت')+'</button>';
+  if(ctrlSwitchable()){
+    rows+='<button class="ghost" data-act="ctrl">التحكم دلوقتي: '+(S.ctrl==='tilt'?'ميل':(S.ctrl==='mouse'?'ماوس':'أزرار'))+' — دوس تغيّره</button>';
+    if(S.ctrl==='tilt') rows+='<button class="ghost" data-act="calib">اضبط الميل من جديد</button>';
+  }
+  rows+='<button class="ghost" data-act="restart">ابدأ من المرحلة الأولى</button>';
+  return '<div class="veil"><div class="card shop">'+
+    '<div class="qtag">وقفة</div>'+rows+
+  '</div></div>';
+}
+function restHTML(){
+  var onRest=G.p&&G.p.onGround&&G.rest&&G.rest.hasIdea&&Math.abs((G.p.y+G.p.h)-G.rest.y)<2;
+  if(!onRest) return '';
+  var ideaId=(stageIdeas(G.stageIdx)[G.rest.rest]||{}).id||G.rest.rest;
+  var twinDone=!!S.done[G.stageIdx+'/'+ideaId+'/t'];
+  var mainDone=!!S.done[G.stageIdx+'/'+ideaId];
+  return '<div class="restbar">'+
+    '<button data-act="ask" data-i="'+G.rest.rest+'" data-mode="'+(mainDone?'twin':'q')+'" class="rbtn">'+
+      (mainDone?'سؤال توأم':'سؤال المنصة')+'</button>'+
+    (mainDone?'<button data-act="ask" data-i="'+G.rest.rest+'" data-mode="twin" class="rbtn'+(twinDone?' dim':'')+'">توأم</button>':'')+
+    (G.rest.shop?'<button data-act="shop" class="rbtn acc">البازار</button>':'')+
+  '</div>';
+}
+function controlsHTML(){
+  var tilt=(S.ctrl==='tilt'), auto=(S.ctrl!=='buttons');
+  return '<div class="pad">'+
+    '<button class="pbtn jump" data-hold="jump" aria-label="نطة">نطة</button>'+
+    '<div class="side'+(auto?' tiltmode':'')+'"><button class="pbtn" data-hold="right" aria-label="يمين">'+arrowIcon(1)+'</button>'+
+    '<button class="pbtn" data-hold="left" aria-label="شمال">'+arrowIcon(-1)+'</button></div>'+
+    (tilt?'<button class="pbtn calib" data-act="calib">اضبط الميل</button>':'')+
+  '</div>';
+}
+function syncHud(){
+  var u=$('ui'); if(!u||!u.querySelector('.hud')) return;
+  var cb=u.querySelector('.hcoins b'); if(cb) cb.innerHTML=pgv(S.coins);
+  var climbed=ledgesClimbed(), total=ledgesTotal();
+  var bar=u.querySelector('.hbar i'); if(bar) bar.style.height=Math.round((total?climbed/total:0)*100)+'%';
+  var lab=u.querySelector('.hbar span'); if(lab) lab.innerHTML=pgv(climbed)+' من '+pgv(total);
+}
+function renderUI(){
+  var u=$('ui'); if(!u) return;
+  var h=hudHTML();
+  if(G.view==='start') h+=startHTML();
+  else if(G.view==='clear') h+=clearHTML();
+  else if(G.view==='win') h+=winHTML();
+  if(G.view==='play'&&!G.q&&!G.shop&&!G.menu&&!G.calib) h+=controlsHTML();
+  if(G.menu) h+=menuHTML();
+  if(G.q) h+=qHTML();
+  if(G.shop) h+=shopHTML();
+  if(G.calib) h+=calibHTML();
+  if(G.view==='play'&&!G.q&&!G.shop&&!G.menu&&!G.calib) h+=restHTML();
+  if(G.toast && G.frame<G.toast.until) h+='<div class="toast">'+esc(G.toast.t)+'</div>';
+  u.innerHTML=h;
+}
+
+/* ---------------- actions ---------------- */
+function buy(k){
+  var t=TOOLS[k]; if(!t||S.tools[k]) return;
+  if(S.coins<t.price){ toast('محتاج '+t.price+' عملة — جاوب سؤال الأول'); return; }
+  S.coins-=t.price; S.tools[k]=1; saveGame(); sfx('buy');
+  toast(t.name+' بقى معاك'); renderUI();
+}
+function contQ(){
+  if(!G.q) return;
+  G.q=null; G.paused=false; renderUI();
+}
+function nextStage(){
+  var n=G.stageIdx+1;
+  if(n>=PACK.regions.length){ G.view='win'; G.paused=true; renderUI(); return; }
+  S.stage=n; saveGame(); startStage(n); renderUI();
+}
+function restartGame(){ resetSave(); G.menu=false; startStage(0); renderUI(); }
+function resumeGame(){ G.menu=false; G.paused=false; renderUI(); }
+function doAct(a, el){
+  if(a==='play'){ if(ac()&&AC.state==='suspended') AC.resume(); S.plays++; S.stage=Math.min(S.stage||0,PACK.regions.length-1); startStage(S.stage); renderUI(); }
+  else if(a==='ans'){ answerQ(parseInt(el.getAttribute('data-i'),10)); }
+  else if(a==='cont'){ contQ(); }
+  else if(a==='shop'){ G.shop=true; renderUI(); }
+  else if(a==='closeshop'){ G.shop=false; renderUI(); }
+  else if(a==='buy'){ buy(el.getAttribute('data-k')); }
+  else if(a==='ask'){ ask(parseInt(el.getAttribute('data-i'),10), el.getAttribute('data-mode')||'q'); }
+  else if(a==='next'){ nextStage(); }
+  else if(a==='win'){ G.view='win'; G.paused=true; renderUI(); }
+  else if(a==='restart'){ restartGame(); }
+  else if(a==='resume'){ resumeGame(); }
+  else if(a==='menu'){ G.menu=true; G.paused=true; renderUI(); }
+  else if(a==='mute'){ MUTE=!MUTE; renderUI(); }
+  else if(a==='ctrl'){ toggleCtrl(); }
+  else if(a==='calib'){ doCalib(); }
+}
+
+/* ---------------- input ---------------- */
+function bind(){
+  window.addEventListener('keydown', function(e){
+    var k=e.key;
+    if(k==='ArrowLeft'||k==='a'||k==='A'){ IN.left=true; }
+    else if(k==='ArrowRight'||k==='d'||k==='D'){ IN.right=true; }
+    else if(k===' '||k==='ArrowUp'||k==='w'||k==='W'){ if(!IN.jump) IN.jumpEdge=true; IN.jump=true; e.preventDefault(); }
+    else if(k==='Escape'){ if(G.q) contQ(); else if(G.shop){G.shop=false;renderUI();} }
+  });
+  window.addEventListener('keyup', function(e){
+    var k=e.key;
+    if(k==='ArrowLeft'||k==='a'||k==='A') IN.left=false;
+    else if(k==='ArrowRight'||k==='d'||k==='D') IN.right=false;
+    else if(k===' '||k==='ArrowUp'||k==='w'||k==='W') IN.jump=false;
+  });
+  var u=$('ui');
+  u.addEventListener('click', function(e){
+    var el=e.target.closest?e.target.closest('[data-act]'):null;
+    if(!el) return;
+    doAct(el.getAttribute('data-act'), el);
+  });
+  function press(e){
+    var el=e.target.closest?e.target.closest('[data-hold]'):null;
+    if(!el) return;
+    var k=el.getAttribute('data-hold');
+    if(k==='jump'){ if(!IN.jump) IN.jumpEdge=true; IN.jump=true; }
+    else IN[k]=true;
+    el.classList.add('on'); e.preventDefault();
+  }
+  function release(){
+    if(IN.left||IN.right||IN.jump){ IN.left=false; IN.right=false; IN.jump=false; }
+    var on=u.querySelectorAll('.pbtn.on'); for(var i=0;i<on.length;i++) on[i].classList.remove('on');
+  }
+  window.addEventListener('pointermove', function(e){
+    if(e.pointerType==='touch') return;
+    MOUSE.x=e.clientX; MOUSE.active=true;
+  }, {passive:true});
+  var cvEl=$('cv');
+  if(cvEl) cvEl.addEventListener('pointerdown', function(e){
+    if(G.view==='play' && !G.paused && !G.q && !G.shop && !G.menu){ IN.jumpEdge=true; }
+  });
+  u.addEventListener('pointerdown', press, {passive:false});
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  u.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  window.addEventListener('resize', function(){ resize(); renderUI(); });
+  window.addEventListener('orientationchange', function(){ setTimeout(function(){ resize(); renderUI(); },150); });
+}
+
+/* ---------------- loop ---------------- */
+var lastT=0, acc=0;
+function frame(ts){
+  requestAnimationFrame(frame);
+  if(!lastT) lastT=ts;
+  var dt=Math.min(60, ts-lastT); lastT=ts;
+  var wasRest=G._onRest;
+  if(!G.paused && G.view==='play'){
+    acc+=dt;
+    var guard=0;
+    while(acc>=16.6667 && guard<5){ step(); acc-=16.6667; guard++; }
+    if(acc>200) acc=0;
+  }
+  var onRest=!!(G.p&&G.p.onGround&&G.rest&&G.rest.hasIdea&&Math.abs((G.p.y+G.p.h)-G.rest.y)<2);
+  if(onRest!==wasRest){ G._onRest=onRest; renderUI(); }
+  if((G.frame%12)===0) syncHud();
+  draw();
+}
+
+/* ---------------- boot ---------------- */
+function boot(){
+  try{ PACKS=JSON.parse(($('packs')||{}).textContent||'[]'); }catch(e){ PACKS=[]; }
+  if(!PACKS.length){
+    document.body.innerHTML='<div style="padding:40px;font-family:Tahoma;color:#16121a">مفيش حزمة جوه الملف.</div>';
+    return;
+  }
+  PACK=PACKS[0];
+  var errs=validatePack(PACK);
+  PACKWARN=slotAudit(PACK);
+  if(errs.length) console.error('PACK ERRORS:', errs);
+  if(PACKWARN.length) console.warn('PACK SLOT WARNINGS:', PACKWARN);
+  loadSave();
+  TILT.supported=tiltSupported();
+  if(!S.ctrlSet){ S.ctrl=(TILT.supported?'buttons':(mouseAvailable()?'mouse':'buttons')); }
+  if(S.ctrl==='tilt' && !TILT.supported){ S.ctrl='buttons'; }
+  if(S.ctrl==='mouse' && !mouseAvailable()){ S.ctrl='buttons'; }
+  if(S.stage>=PACK.regions.length) S.stage=PACK.regions.length-1;
+  resize();
+  G.stageIdx=Math.max(0,Math.min(S.stage||0,PACK.regions.length-1));
+  startStage(G.stageIdx);
+  G.view='start'; G.paused=true;
+  bind();
+  renderUI();
+  requestAnimationFrame(frame);
+  window.__climb={G:G,S:S,PACK:function(){return PACK;},startStage:startStage,ask:ask,answerQ:answerQ,
+    optionOrder:optionOrder,slotAudit:slotAudit,validatePack:validatePack,contQ:contQ,resize:resize,
+    step:function(n){ for(var i=0;i<(n||1);i++) step(); },renderUI:renderUI,doAct:doAct};
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+</script>
+</body>
+</html>
