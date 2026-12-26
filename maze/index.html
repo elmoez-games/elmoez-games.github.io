@@ -39,6 +39,8 @@ f{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI"
   border-radius:20px;box-shadow:7px 7px 0 var(--ink);padding:18px 16px}
 .start{text-align:center;max-width:430px}
 .kicker{font-size:13px;font-weight:700;color:#5b4f43}
+.logo{margin:0 0 12px;filter:drop-shadow(4px 4px 0 rgba(11,14,19,.35))}
+.logoart{display:block;width:100%;height:auto}
 .title{margin:2px 0 8px;font-size:44px;line-height:1.15;font-weight:700;color:var(--ink);border-bottom:7px solid var(--accent);display:inline-block;padding-bottom:2px}
 .sub{margin:6px 0 14px;font-size:16px;color:#3a3038}
 .big{display:block;width:100%;margin-top:12px;padding:13px 16px;font-size:19px;font-weight:700;background:var(--accent);
@@ -84,10 +86,12 @@ f{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI"
 /* ---------- combat controls ---------- */
 .hcoin{font-size:13px;font-weight:700;background:var(--gold);color:var(--ink);border:2.5px solid var(--ink);
   border-radius:999px;padding:2px 10px}
-.stick{position:absolute;width:116px;height:116px;border-radius:50%;background:rgba(244,236,221,.13);
-  border:3px solid rgba(244,236,221,.42);touch-action:none}
-.knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;
-  background:rgba(244,236,221,.9);border:3px solid #0B0E13;box-shadow:2px 2px 0 #0B0E13}
+.stick{position:absolute;width:132px;height:132px;border-radius:50%;background:rgba(244,236,221,.10);
+  border:2px solid rgba(244,236,221,.38);touch-action:none}
+.knob{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;
+  background:rgba(244,236,221,.92);border:3.5px solid #0B0E13;box-shadow:3px 3px 0 #0B0E13;
+  display:grid;place-items:center}
+.knob::after{content:"";width:26px;height:26px;border-radius:50%;background:rgba(11,14,19,.22)}
 .rightpad{position:absolute;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;
   flex-direction:column;align-items:center;gap:7px}
 .firebtn{width:96px;height:96px;border-radius:50%;background:var(--accent);color:#fff;font-size:20px;font-weight:700;
@@ -108,11 +112,13 @@ f{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI"
 .buy.off{background:var(--paper2);color:#7a6f63;box-shadow:none}
 
 /* ---------- turn buttons, weapon panel, door banner ---------- */
-.turnpad{position:absolute;left:14px;bottom:calc(30vh + 76px + env(safe-area-inset-bottom));
-  display:flex;gap:10px;direction:ltr}
-.turnbtn{width:58px;height:58px;border-radius:50%;background:rgba(244,236,221,.94);border:3px solid #0B0E13;
-  display:grid;place-items:center;box-shadow:3px 3px 0 #0B0E13;touch-action:none}
-.turnbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0B0E13}
+.turnpad{position:absolute;left:12px;bottom:calc(30vh + 92px + env(safe-area-inset-bottom));
+  display:flex;gap:12px;direction:ltr}
+.turnbtn{width:76px;height:76px;border-radius:50%;background:rgba(244,236,221,.94);border:3.5px solid #0B0E13;
+  display:grid;place-items:center;box-shadow:4px 4px 0 #0B0E13;touch-action:none;user-select:none;
+  -webkit-touch-callout:none;transition:background .06s,transform .06s}
+.turnbtn svg{width:30px;height:30px}
+.turnbtn:active,.turnbtn.down{background:var(--gold);transform:translate(2px,2px);box-shadow:2px 2px 0 #0B0E13}
 .wpanel{position:absolute;left:12px;top:calc(56px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:5px;
   background:rgba(14,17,22,.55);border:2.5px solid rgba(244,236,221,.32);border-radius:12px;padding:6px 7px}
 .wstrip{display:flex;gap:5px}
@@ -132,7 +138,9 @@ f{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI"
 @keyframes dbob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-7px)}}
 .itico{display:inline-grid;place-items:center;width:30px;height:26px;margin-left:8px;border-radius:7px;
   background:var(--paper2);border:2px solid var(--ink);vertical-align:-6px}
-.desk .turnpad{bottom:calc(22px + env(safe-area-inset-bottom))}
+.desk .turnpad{display:none}
+.desk .firebtn{display:none}
+.desk .rightpad{gap:9px}
 
 /* ---------- the map view ---------- */
 .mapbtn{position:absolute;right:12px;top:calc(52px + env(safe-area-inset-top));
@@ -268,8 +276,22 @@ var MAP_PRICE=25;          /* every time he opens the map view */
 var FIRE={next:0, anim:-9999, w:'fist', flash:0};
 var FROZEN=null;   /* test hook: pin a weapon-animation frame for stills */
 var COARSE=(function(){ try{ return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window); }catch(e){ return false; } })();
-var TURN={dir:0,id:null};
-var STICK={x:0.20, y:0.70, drag:false, id:null, steer:false, ox:0, oy:0, kx:0, ky:0, vx:0, vy:0};
+var TURN={dir:0,id:null,t:0};
+var STICK={x:0.20, y:0.70, id:null, steer:false, kx:0, ky:0, tx:0, ty:0, LIM:28, DZ:5};
+var KNODE=null, KNLAST={x:-999,y:-999};
+function stickTo(e){
+  var cx=STICK.x*window.innerWidth, cy=STICK.y*window.innerHeight;
+  var dx=e.clientX-cx, dy=e.clientY-cy, m=Math.hypot(dx,dy);
+  if(m>STICK.LIM){ dx=dx/m*STICK.LIM; dy=dy/m*STICK.LIM; }
+  if(m<STICK.DZ){ dx=0; dy=0; }
+  STICK.tx=dx; STICK.ty=dy;
+}
+function syncKnob(){
+  if(!KNODE||!KNODE.isConnected) KNODE=document.getElementById('knob');
+  if(!KNODE) return;
+  var x=Math.round(STICK.kx), y=Math.round(STICK.ky);
+  if(x!==KNLAST.x||y!==KNLAST.y){ KNLAST.x=x; KNLAST.y=y; KNODE.style.transform='translate('+x+'px,'+y+'px)'; }
+}
 
 /* ---------------- state ---------------- */
 var S={opened:{}, health:3, alarm:0, wrongs:0, catches:0, t0:0, doorsOpened:0,
@@ -455,34 +477,48 @@ function makeTextures(){
   });
 }
 function makeSprites(){
-  function spr(draw){
-    var c=document.createElement('canvas'); c.width=40; c.height=64;
-    var x=c.getContext('2d'); draw(x); return c;
+  /* the characters are drawn small and upscaled, so every shape stays a bold simple block */
+  function art(w,h,draw){
+    var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+    var x=cv.getContext('2d'); x.imageSmoothingEnabled=false; draw(x); return cv;
   }
-  function guardBody(x,coat,helmet){
-    x.lineWidth=3.4; x.strokeStyle='#0B0E13'; x.lineJoin='round';
-    x.fillStyle=coat;
-    x.beginPath(); x.rect(12,26,16,25); x.fill(); x.stroke();                 /* torso */
-    x.fillStyle='#2B323D';
-    x.beginPath(); x.rect(12,46,16,4); x.fill(); x.stroke();                  /* belt */
-    x.beginPath(); x.rect(14,50,4,12); x.fill(); x.stroke();                  /* legs */
-    x.beginPath(); x.rect(22,50,4,12); x.fill(); x.stroke();
-    x.fillStyle='#E8BE95';
-    x.beginPath(); x.arc(20,18,8,0,Math.PI*2); x.fill(); x.stroke();          /* head */
-    x.fillStyle=helmet;
-    x.beginPath(); x.rect(11,6,18,8); x.fill(); x.stroke();                   /* helmet */
-    x.fillStyle='#0B0E13';
-    x.beginPath(); x.arc(17,19,1.7,0,Math.PI*2); x.fill();
-    x.beginPath(); x.arc(23,19,1.7,0,Math.PI*2); x.fill();
-    x.fillStyle='#0B0E13';
-    x.beginPath(); x.rect(19,44,2,3); x.fill();
+  var INK='#0B0E13', SKIN='#E9B98B', SKIN_D='#C2885A', BELT='#2B323D', BOOT='#141A22', LITE='#C7D2E0';
+  function part(c,x,y,w,h,col){ cham(c,x-1,y-1,w+2,h+2,INK); cham(c,x,y,w,h,col); }
+  function guardArt(coat,coatD,helm,eye,gun){
+    return art(24,40,function(c){
+      /* boots and legs */
+      part(c,7,31,4,7,BELT); part(c,13,31,4,7,BELT);
+      part(c,6,36,5,4,BOOT); part(c,12,36,5,4,BOOT);
+      /* coat */
+      part(c,5,17,14,14,coat);
+      apx(c,7,19,3,10,coatD);
+      apx(c,17,19,2,10,coatD);
+      /* belt and buckle */
+      apx(c,6,27,12,3,BELT); apx(c,11,27,2,3,AP.gold);
+      /* shoulders and arms */
+      part(c,3,18,4,7,coatD); part(c,17,18,4,7,coatD);
+      part(c,3,24,4,7,coat);   part(c,17,24,4,7,coat);
+      apx(c,4,30,3,3,SKIN);    apx(c,17,30,3,3,SKIN_D);
+      /* head: helmet over a plain face */
+      part(c,8,10,8,7,SKIN);
+      apx(c,10,13,2,1,eye); apx(c,14,13,2,1,eye);
+      apx(c,11,16,4,1,SKIN_D);
+      part(c,6,3,12,7,helm);
+      apx(c,7,4,5,1,LITE);
+      part(c,5,9,14,2,coatD);
+      /* the rifle, carried at the right side */
+      if(gun){ apx(c,20,12,2,8,'#5B4120'); apx(c,20,8,2,5,'#78849A'); apx(c,19,17,4,2,INK); }
+    });
   }
-  SPR.guard=spr(function(x){ guardBody(x,'#B9C3D1','#39424F'); });
-  SPR.guardHot=spr(function(x){ guardBody(x,'#D0705A','#E4572E'); });
-  SPR.exit=spr(function(x){
-    x.fillStyle='#8FE3A8'; x.fillRect(6,10,28,54);
-    x.strokeStyle='#0E1116'; x.lineWidth=3; x.strokeRect(6,10,28,54);
-    x.fillStyle='#DFF7E6'; x.fillRect(13,18,14,46);
+  SPR.guard=guardArt('#3F5C7A','#2A3E53','#4A5464','#0B0E13',true);
+  SPR.guardHot=guardArt('#C1503C','#8E3222','#E4572E','#F2C14E',true);
+  SPR.exit=art(24,40,function(c){
+    /* a lit doorway at the end of the corridor */
+    part(c,5,6,14,33,'#1B3A2A');
+    apx(c,7,8,10,31,'#2E6B4A');
+    apx(c,9,11,6,26,'#4CAF7A');
+    apx(c,11,14,2,20,'#9BE3B6');
+    apx(c,7,8,10,1,'#9BE3B6');
   });
 }
 function zoneIdx(){ return clamp(S.doorsOpened,0,2); }
@@ -578,7 +614,14 @@ function updatePlayer(dt){
   var f=0,s=0;
   if(KEY.w) f+=1; if(KEY.s) f-=1;
   if(KEY.d) s+=1; if(KEY.a) s-=1;
-  if(STICK.steer){ f+=clamp(-STICK.ky/40,-1,1); s+=clamp(STICK.kx/40,-1,1); }
+  /* the stick always eases back to centre when the thumb lifts, so a released
+     thumb can never leave a heading or a sideways drift behind it */
+  if(!STICK.steer){ STICK.tx=0; STICK.ty=0; }
+  var kk=Math.min(1,dt*22);
+  STICK.kx+=(STICK.tx-STICK.kx)*kk; STICK.ky+=(STICK.ty-STICK.ky)*kk;
+  if(Math.abs(STICK.kx)<0.08) STICK.kx=0;
+  if(Math.abs(STICK.ky)<0.08) STICK.ky=0;
+  f+=clamp(-STICK.ky/STICK.LIM,-1,1); s+=clamp(STICK.kx/STICK.LIM,-1,1);
   var sp=2.5*dt;
   var dx=Math.cos(P.a), dy=Math.sin(P.a);
   var mx=(dx*f - dy*s), my=(dy*f + dx*s);
@@ -588,10 +631,9 @@ function updatePlayer(dt){
   if(freeAt(nx,P.y)) P.x=nx;
   if(freeAt(P.x,ny)) P.y=ny;
   var turn=0;
-  if(KEY.ArrowLeft) turn-=1; if(KEY.ArrowRight) turn+=1;
-  if(TOUCH.turn) turn+=TOUCH.turn;
-  if(TURN.dir) turn+=TURN.dir;
-  P.a+=turn*2.4*dt;
+  if(TURN.dir){ TURN.t+=dt; turn+=TURN.dir; } else { TURN.t=0; }
+  var ramp=TURN.dir?Math.min(1,0.5+TURN.t*2.4):1;
+  P.a+=turn*2.6*ramp*dt;
   if(Math.hypot(P.x-EXIT.x,P.y-EXIT.y)<0.75) win();
 }
 function updateGuards(dt){
@@ -738,6 +780,15 @@ function openMap(){
 }
 function closeMap(){ MAPOPEN=false; PAUSED=false; renderUI(); }
 
+function doorBannerHTML(){
+  return '<button class="doorbanner" data-act="open"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="8" cy="8" r="4.2" fill="none" stroke="#0E1116" stroke-width="2.4"/><path d="M11.2 11.2l8 8M16.4 16.4l3.2-3.2M13.4 13.4l3.2-3.2" stroke="#0E1116" stroke-width="2.4" stroke-linecap="round"/></svg><span>جاوب عشان تحصل على المفتاح</span></button>';
+}
+function setBanner(on){
+  var u=$('ui'); if(!u) return;
+  var b=u.querySelector('.doorbanner');
+  if(on && !b) u.insertAdjacentHTML('beforeend', doorBannerHTML());
+  else if(!on && b) b.parentNode.removeChild(b);
+}
 function hudHTML(){
   if(VIEW!=='play') return '';
   var hearts=''; for(var i=0;i<3;i++) hearts+=heartIcon(i<S.health);
@@ -750,9 +801,9 @@ function hudHTML(){
     '</div>'+
     weaponPanel()+
     mapButton()+
-    (door?'<button class="doorbanner" data-act="open"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="8" cy="8" r="4.2" fill="none" stroke="#0E1116" stroke-width="2.4"/><path d="M11.2 11.2l8 8M16.4 16.4l3.2-3.2M13.4 13.4l3.2-3.2" stroke="#0E1116" stroke-width="2.4" stroke-linecap="round"/></svg><span>جاوب عشان تحصل على المفتاح</span></button>':'')+
+    (door?doorBannerHTML():'')+
     '<div class="cross"></div>'+
-    (COARSE?'<div class="stick" id="stick" style="left:calc('+(STICK.x*100).toFixed(2)+'vw - 58px);top:calc('+(STICK.y*100).toFixed(2)+'vh - 58px)">'+
+    (COARSE?'<div class="stick" id="stick" style="left:calc('+(STICK.x*100).toFixed(2)+'vw - 66px);top:calc('+(STICK.y*100).toFixed(2)+'vh - 66px)">'+
       '<div class="knob" id="knob" style="transform:translate('+Math.round(STICK.kx)+'px,'+Math.round(STICK.ky)+'px)"></div></div>':'')+
     '<div class="rightpad">'+
       '<button class="wepbtn" data-act="wep">تبديل السلاح</button>'+
@@ -811,14 +862,36 @@ function shopHTML(){
     '<button class="big" data-act="closeshop">رجوع للسرداب</button>'+
   '</div></div>';
 }
+function logoSVG(){
+  var FONT='&quot;Noto Naskh Arabic&quot;,Tahoma,sans-serif';
+  return '<svg class="logoart" viewBox="0 0 320 132" width="100%" role="img" aria-label="هارب من القلعة">'+
+    /* the plaque: ink slab, gold rule inside it */
+    '<rect x="6" y="6" width="308" height="120" rx="12" fill="#141A22" stroke="#0B0E13" stroke-width="7"/>'+
+    '<rect x="12" y="12" width="296" height="108" rx="8" fill="none" stroke="#F2C14E" stroke-width="2.5"/>'+
+    '<rect x="14" y="14" width="292" height="10" rx="5" fill="rgba(244,236,221,0.10)"/>'+
+    /* the key: ring, shaft, two teeth */
+    '<g transform="translate(48,30) rotate(-45)">'+
+      '<circle cx="-14" cy="0" r="8.5" fill="none" stroke="#F2C14E" stroke-width="5"/>'+
+      '<rect x="-6" y="-2.6" width="30" height="5.2" fill="#F2C14E"/>'+
+      '<rect x="14" y="1" width="4" height="8" fill="#F2C14E"/>'+
+      '<rect x="21" y="1" width="4" height="6" fill="#F2C14E"/>'+
+    '</g>'+
+    /* the title: ink shadow first, then the stroked letters */
+    '<text x="161" y="87" text-anchor="middle" font-size="40" font-weight="700" fill="#0B0E13" font-family="'+FONT+'">هارب من القلعة</text>'+
+    '<text x="160" y="83" text-anchor="middle" font-size="40" font-weight="700" fill="#F4ECDD" stroke="#0B0E13" stroke-width="6" paint-order="stroke" font-family="'+FONT+'">هارب من القلعة</text>'+
+    /* the lesson, under a gold rule */
+    '<rect x="86" y="99" width="148" height="2.5" fill="#F2C14E"/>'+
+    '<text x="160" y="118" text-anchor="middle" font-size="13" font-weight="700" fill="#F2C14E" font-family="'+FONT+'">'+esc(PACK.lesson||PACK.subtitle||'علوم')+'</text>'+
+  '</svg>';
+}
 function startHTML(){
   return '<div class="veil startveil"><div class="start">'+
-    '<div class="kicker">'+esc(PACK.lesson||PACK.subtitle||'علوم')+'</div>'+
-    '<h1 class="title">هارب من القلعة</h1>'+
+
+    '<div class="logo">'+logoSVG()+'</div>'+
     '<p class="sub">إنت السجين. الأبواب مقفولة بأسئلة — كل باب بتفتحه بسؤال صح، والغلط بيشغّل الإنذار '+
     'والحراس بيجروا عليك. اوصل للباب الأخير في آخر السرداب.</p>'+
     '<button class="big" data-act="play">ابدأ الهروب</button>'+
-    '<div class="mini keys">'+(COARSE?'الشمال على العصاية تمشي · اليمين على الشاشة تلفّ أو بالزرارين اللي تحت · «تبديل السلاح» يغيّر السلاح · «عرض المتاهة» فوق بيوريك الخريطة بفلوس · ولما تشوف باب اضغط الرسالة وجاوب':'W S تمشي، A D تميل، حرّك الماوس تلفّ، كليك يضرب، E يفتح الباب')+'</div>'+
+    '<div class="mini keys">'+(COARSE?'الشمال على العصاية تمشي · اليمين على الشاشة تلفّ أو بالزرارين اللي تحت · «تبديل السلاح» يغيّر السلاح · «عرض المتاهة» فوق بيوريك الخريطة بفلوس · ولما تشوف باب اضغط الرسالة وجاوب':'الأسهم أو W A S D تمشي · الماوس يوجّه · كليك يضرب · E يفتح الباب · Q يغيّر السلاح · M الخريطة')+'</div>'+
     (PACKWARN.length?'<div class="packwarn">'+PACKWARN[0]+'</div>':'')+
   '</div></div>';
 }
@@ -847,7 +920,15 @@ function renderUI(){
 }
 
 /* ---------------- input ---------------- */
-var TOUCH={mv:null,turn:0,idL:null,idR:null,ox:0,oy:0,ox2:0,startX:0,startT:0};
+var TOUCH={idR:null,startX:0,startT:0};
+function clearInput(){
+  TURN.dir=0; TURN.id=null; TURN.t=0;
+  STICK.steer=false; STICK.id=null; STICK.tx=0; STICK.ty=0;
+  TOUCH.idR=null; TOUCH.startX=0; TOUCH.startT=0;
+  for(var k in KEY) KEY[k]=false;
+  var b=document.querySelectorAll('.turnbtn.down');
+  for(var i=0;i<b.length;i++) b[i].classList.remove('down');
+}
 function bindInput(){
   window.addEventListener('keydown', function(e){
     var k=(e.key||'').toLowerCase();
@@ -855,8 +936,8 @@ function bindInput(){
     if(k==='s'||e.key==='ArrowDown') KEY.s=true;
     if(k==='a') KEY.a=true;
     if(k==='d') KEY.d=true;
-    if(e.key==='ArrowLeft') KEY.ArrowLeft=true;
-    if(e.key==='ArrowRight') KEY.ArrowRight=true;
+    if(e.key==='ArrowLeft') KEY.a=true;
+    if(e.key==='ArrowRight') KEY.d=true;
     if(k==='e'||k===' '){ interact(); e.preventDefault(); }
     if(k==='f'){ fire(); e.preventDefault(); }
     if(k==='q'){ cycleWeapon(); }
@@ -870,8 +951,8 @@ function bindInput(){
     if(k==='s'||e.key==='ArrowDown') KEY.s=false;
     if(k==='a') KEY.a=false;
     if(k==='d') KEY.d=false;
-    if(e.key==='ArrowLeft') KEY.ArrowLeft=false;
-    if(e.key==='ArrowRight') KEY.ArrowRight=false;
+    if(e.key==='ArrowLeft') KEY.a=false;
+    if(e.key==='ArrowRight') KEY.d=false;
   });
   var el=$('cv');
   el.addEventListener('pointerdown', function(e){
@@ -880,55 +961,30 @@ function bindInput(){
     try{ el.requestPointerLock && el.requestPointerLock(); }catch(err){}
   });
   window.addEventListener('mousemove', function(e){
-    if(document.pointerLockElement===el){ P.a+=(e.movementX||0)*0.0022; }
+    if(COARSE||VIEW!=='play'||PAUSED) return;
+    P.a+=(e.movementX||0)*0.0024;
   });
   window.addEventListener('pointerdown', function(e){
     if(e.pointerType!=='touch') return;
     var t=e.target;
     if(t && t.closest && t.closest('button')) return;
     if(VIEW!=='play'||PAUSED) return;
-    if(t && t.id==='knob'){ STICK.steer=true; STICK.id=e.pointerId; STICK.kx=0; STICK.ky=0; return; }
-    if(t && t.id==='stick'){ STICK.drag=true; STICK.id=e.pointerId; STICK.ox=e.clientX-STICK.x*window.innerWidth; STICK.oy=e.clientY-STICK.y*window.innerHeight; return; }
+    if(t && t.closest && t.closest('.stick')){ STICK.steer=true; STICK.id=e.pointerId; stickTo(e); return; }
     if(e.clientX>window.innerWidth*0.45){
-      TOUCH.idR=e.pointerId; TOUCH.ox2=e.clientX; TOUCH.startX=e.clientX; TOUCH.startT=performance.now(); TOUCH.turn=0;
+      TOUCH.idR=e.pointerId; TOUCH.startX=e.clientX; TOUCH.startT=performance.now();
     }
   }, {passive:true});
   window.addEventListener('pointermove', function(e){
     if(e.pointerType!=='touch') return;
-    if(STICK.steer && e.pointerId===STICK.id){
-      var dx=e.clientX-(STICK.x*window.innerWidth), dy=e.clientY-(STICK.y*window.innerHeight);
-      var m=Math.hypot(dx,dy), lim=42;
-      if(m>lim){ dx=dx/m*lim; dy=dy/m*lim; }
-      STICK.kx=dx; STICK.ky=dy;
-      var kn=$('knob'); if(kn) kn.style.transform='translate('+Math.round(dx)+'px,'+Math.round(dy)+'px)';
-      return;
-    }
-    if(STICK.drag && e.pointerId===STICK.id){
-      var padX=(58+12)/window.innerWidth;
-      STICK.x=clamp((e.clientX-STICK.ox)/window.innerWidth,padX,1-padX);
-      STICK.y=clamp((e.clientY-STICK.oy)/window.innerHeight,0.22,0.90);
-      var st=$('stick'); if(st){ st.style.left='calc('+(STICK.x*100).toFixed(2)+'vw - 58px)'; st.style.top='calc('+(STICK.y*100).toFixed(2)+'vh - 58px)'; }
-      return;
-    }
-    if(e.pointerId===TOUCH.idR){
-      var d=e.clientX-TOUCH.ox2; TOUCH.ox2=e.clientX;
-      TOUCH.turn=clamp(d/40,-1,1);
-    }
+    if(STICK.steer && e.pointerId===STICK.id){ stickTo(e); }
   }, {passive:true});
   window.addEventListener('pointerup', function(e){
     if(STICK.steer && e.pointerId===STICK.id){
-      STICK.steer=false; STICK.id=null; STICK.kx=0; STICK.ky=0;
-      var kn=$('knob'); if(kn) kn.style.transform='translate(0,0)';
-      try{ localStorage.setItem('maze:stick',JSON.stringify({x:STICK.x,y:STICK.y})); }catch(err){}
-      return;
-    }
-    if(STICK.drag && e.pointerId===STICK.id){
-      STICK.drag=false; STICK.id=null;
-      try{ localStorage.setItem('maze:stick',JSON.stringify({x:STICK.x,y:STICK.y})); }catch(err){}
+      STICK.steer=false; STICK.id=null; STICK.tx=0; STICK.ty=0;
       return;
     }
     if(e.pointerId===TOUCH.idR){
-      TOUCH.idR=null; TOUCH.turn=0;
+      TOUCH.idR=null;
       if(performance.now()-TOUCH.startT<280 && Math.abs(e.clientX-TOUCH.startX)<16) interact();
     }
   });
@@ -936,15 +992,24 @@ function bindInput(){
     var t=e.target && e.target.closest ? e.target.closest('.turnbtn') : null;
     if(!t) return;
     if(VIEW!=='play'||PAUSED) return;
-    TURN.dir=(t.getAttribute('data-act')==='turnl')?-1:1; TURN.id=e.pointerId;
+    e.preventDefault();
+    TURN.dir=(t.getAttribute('data-act')==='turnl')?-1:1; TURN.id=e.pointerId; TURN.t=0;
+    t.classList.add('down');
+    try{ t.setPointerCapture(e.pointerId); }catch(err){}
   }
   function turnEnd(e){
-    if(TURN.id!==null && e.pointerId===TURN.id){ TURN.dir=0; TURN.id=null; }
+    if(TURN.id!==null && e.pointerId===TURN.id){
+      TURN.dir=0; TURN.id=null; TURN.t=0;
+      var b=document.querySelectorAll('.turnbtn.down');
+      for(var i=0;i<b.length;i++) b[i].classList.remove('down');
+    }
   }
   window.addEventListener('pointerdown', turnStart);
   window.addEventListener('pointerup', turnEnd);
   window.addEventListener('pointercancel', turnEnd);
-  window.addEventListener('blur', function(){ TURN.dir=0; TURN.id=null; });
+  window.addEventListener('pointercancel', clearInput);
+  window.addEventListener('blur', clearInput);
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) clearInput(); });
   window.addEventListener('resize', function(){ resize(); });
   var u=$('ui');
   u.addEventListener('click', function(e){
@@ -985,7 +1050,7 @@ function syncHud(){
   }
   var d=facingDoor();
   var key=d?d.id:-1;
-  if(hudCache.door!==key){ hudCache.door=key; renderUI(); }
+  if(hudCache.door!==key){ hudCache.door=key; setBanner(!!d); }
 }
 var FPS={n:0,acc:0,val:0};
 function frame(ts){
@@ -999,6 +1064,7 @@ function frame(ts){
     updateGuards(dt);
     if(FRAME%6===0) syncHud();
   }
+  syncKnob();
   drawScene();
   if(FRAME%30===0 && MSG.t && performance.now()>MSG.until){ MSG.t=''; renderUI(); }
 }
@@ -1011,7 +1077,7 @@ function boot(){
   if(PACKWARN.length) console.warn('PACK SLOT WARNINGS:',PACKWARN);
   if(!COARSE) document.documentElement.classList.add('desk');
   resize(); makeSprites(); makeTextures(); loadSave();
-  try{ var st=JSON.parse(localStorage.getItem('maze:stick')||'null'); if(st){ STICK.x=st.x; STICK.y=st.y; } }catch(e){}
+
   resetLevel(true); PAUSED=true; VIEW='start';
   bindInput(); renderUI();
   requestAnimationFrame(frame);
@@ -1027,6 +1093,9 @@ function boot(){
     open:interact, answer:answerQ, close:closeQuestion, fps:function(){ return FPS.val; }, getQ:function(){ return Q; },
     doorPos:function(i){ var d=DOORS[i]; return {x:d.x+0.5,y:d.y+0.5}; },
     setPos:function(x,y,a){ P.x=x; P.y=y; if(a!=null) P.a=a; drawScene(); },
+    art:function(k){ var c=artCtx(); c.clearRect(0,0,ART.w,ART.h);
+      if(k==='gun'){ artPistol(c); artFist(c,18); } else if(k==='blade'){ artKnife(c,12); artFist(c,12); } else artFist(c,0);
+      return ART.cv.toDataURL(); },
     map:function(){ MAPOPEN=false; PAUSED=false; openMap(); }, closeMap:closeMap, mapOpen:function(){ return MAPOPEN; }, mapPrice:function(){ return MAP_PRICE; },
     pose:function(w2,k){ S.cur=w2; FROZEN=k; drawScene(); }, free:freeAt, isWall:isWall, los:los, draw:drawScene, renderUI:renderUI, facing:function(){return facingDoor();}
   };
@@ -1104,7 +1173,174 @@ function buy(kind){
 }
 
 
-/* ---------------- first-person weapon ---------------- */
+
+/* ---------------- the weapon layer: pixel art at the world's pixel scale ----------------
+   Everything below is drawn into a 64x72 art canvas at whole-pixel coordinates and then
+   blitted with smoothing off, so the hand and the weapons carry the same chunky pixels as
+   the walls behind them instead of sitting on top as smooth vector shapes. */
+var ART={w:64,h:72,cv:null,cx:null};
+var AP={ink:'#0B0E13',
+  skin:'#E9B98B', skinL:'#F8D9B4', skinD:'#C2885A', skinX:'#8E5A33',
+  slv:'#3F5C7A', slvL:'#5A7B9E', slvD:'#2A3E53',
+  stl:'#AEBBCB', stlL:'#EAF1F8', stlD:'#78849A', stlX:'#3E4757',
+  wd:'#8A6534', wdL:'#B08248', wdD:'#5B4120',
+  gold:'#F2C14E', goldD:'#B98A24', white:'#FFFFFF', red:'#E4572E', redD:'#A8381E'};
+function artCtx(){
+  if(!ART.cv){
+    ART.cv=document.createElement('canvas'); ART.cv.width=ART.w; ART.cv.height=ART.h;
+    ART.cx=ART.cv.getContext('2d'); ART.cx.imageSmoothingEnabled=false;
+  }
+  return ART.cx;
+}
+function apx(c,x,y,w,h,col){ c.fillStyle=col; c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); }
+/* a rect with its corners cut by one pixel: the only rounding pixel art needs */
+function cham(c,x,y,w,h,col){ apx(c,x+1,y,w-2,h,col); apx(c,x,y+1,w,h-2,col); }
+/* the same rect grown by two pixels of ink, so every shape carries one even outline */
+function boxed(c,x,y,w,h,col){ cham(c,x-2,y-2,w+4,h+4,AP.ink); cham(c,x,y,w,h,col); }
+function line(c,x,y,len,dir,col){ for(var i=0;i<len;i++){ if(dir==='v') apx(c,x,y+i,1,1,col); else apx(c,x+i,y,1,1,col); } }
+
+/* the hand: a fist seen from behind, knuckles up, thumb across, sleeve off the bottom.
+   dy shifts the whole hand down the art canvas so a long blade has room above it. */
+function artFist(c,dy){
+  dy=dy||0;
+  /* sleeve first, so the fist sits over its top edge */
+  boxed(c,19,58+dy,26,22,AP.slv);
+  apx(c,21,60+dy,22,2,AP.slvL);
+  apx(c,39,62+dy,5,18,AP.slvD);
+  apx(c,21,68+dy,24,2,AP.slvD);
+  /* cuff */
+  boxed(c,17,54+dy,30,7,AP.slvD);
+  apx(c,19,55+dy,26,1,AP.slvL);
+  /* the hand itself */
+  boxed(c,12,32+dy,40,26,AP.skin);
+  apx(c,14,34+dy,36,3,AP.skinL);
+  apx(c,46,36+dy,4,20,AP.skinD);
+  apx(c,14,55+dy,32,2,AP.skinD);
+  /* the four knuckles, one row, one pixel of ink between each */
+  cham(c,12,27+dy,40,8,AP.ink);
+  for(var i=0;i<4;i++){
+    var kx=13+i*10;
+    apx(c,kx,28+dy,9,6,AP.skin);
+    apx(c,kx,28+dy,9,2,AP.skinL);
+    apx(c,kx+8,29+dy,1,5,AP.skinD);
+  }
+  /* the creases where the fingers fold, dropping from the knuckles */
+  for(var j=0;j<3;j++) apx(c,22+j*10,34+dy,1,6,AP.skinD);
+  /* the thumb: one wedge in front of the fingers, not a stack of blocks */
+  var th=[[8,36,13,8],[10,43,16,8],[13,50,16,6]];
+  th.forEach(function(q){ cham(c,q[0]-2,q[1]+dy-2,q[2]+4,q[3]+4,AP.ink); });
+  th.forEach(function(q){ cham(c,q[0],q[1]+dy,q[2],q[3],AP.skin); });
+  apx(c,9,37+dy,10,2,AP.skinL);
+  apx(c,13,54+dy,13,2,AP.skinD);
+  apx(c,9,40+dy,2,8,AP.skinX);
+  apx(c,14,45+dy,8,1,AP.skinX);
+  /* one crease from the index knuckle across the back of the hand */
+  apx(c,30,38+dy,1,6,AP.skinD);
+  apx(c,31,43+dy,4,1,AP.skinD);
+  apx(c,35,44+dy,3,1,AP.skinD);
+}
+/* the pistol, nearly upright and tilted a little to his left: a short fat slide with the
+   bore at its far end, the rear sight and hammer at the near end, a trigger guard loop,
+   and a near-black grip raking down into the fist */
+function artEll(c,cx,cy,rx,ry,color){
+  for(var y=-ry;y<=ry;y++){
+    var w=Math.round(rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry))));
+    apx(c,cx-w,cy+y,2*w+1,1,color);
+  }
+}
+function artPistol(c){
+  var r, x, y, w;
+  /* grip first: near-black, raked down into the fist, so the hand closes over it */
+  for(r=0;r<9;r++){
+    x=34+Math.round(r*0.5); y=32+r*3;
+    apx(c,x-1,y,14,3,AP.ink);
+    apx(c,x,y,12,3,'#1E242D');
+    apx(c,x+1,y,10,1,'#2C333E');
+    apx(c,x+2,y+1,1,2,'#39424F');
+  }
+  /* frame: a full step darker than the slide, so the parts separate */
+  boxed(c,33,27,17,8,'#4A5264');
+  apx(c,35,28,13,1,'#5E6779');
+  apx(c,35,33,13,1,AP.stlX);
+  /* trigger guard: a loop with a cleared hole and the trigger inside it */
+  cham(c,33,35,17,9,AP.ink);
+  c.clearRect(36,37,11,5);
+  apx(c,38,35,3,5,AP.ink);
+  apx(c,39,36,2,3,AP.stlD);
+  /* slide: a long bar rising to the left, the way a pistol looks from behind the gun */
+  for(r=0;r<24;r++){
+    y=30-r;
+    var tp = r>20 ? (r-20)*0.35 : 0;
+    x=42-Math.round(r*0.70)+Math.round(tp*0.5); w=9-Math.round(tp);
+    apx(c,x-1,y,w+2,1,AP.ink);
+    apx(c,x,y,w,1,AP.stlD);
+    apx(c,x,y,2,1,AP.stl);
+    apx(c,x+2,y,1,1,AP.stlX);
+    apx(c,x+w-2,y,2,1,AP.stlX);
+  }
+  /* serrations near the rear of the slide */
+  for(r=0;r<3;r++) apx(c,44-r,23+r*2,3,1,AP.stlX);
+  /* rear sight, across the rear of the slide: a block with a real notch in it */
+  apx(c,38,25,11,4,AP.ink);
+  apx(c,39,26,9,2,AP.stlL);
+  apx(c,43,26,2,3,AP.stlD);
+  /* the grip's shoulder, visible on the frame's right and running down into the hand */
+  apx(c,43,33,9,14,AP.ink);
+  apx(c,44,34,7,13,'#1E242D');
+  apx(c,45,35,5,11,'#2C333E');
+  /* the muzzle end: a squared face with a black bore */
+  apx(c,24,3,11,6,AP.ink);
+  apx(c,25,4,9,4,AP.stlD);
+  apx(c,25,4,9,1,AP.stl);
+  apx(c,27,5,5,2,'#000000');
+}
+/* the grip's base, drawn after the hand so it reads as held */
+function artGrip(c){
+  boxed(c,39,52,17,26,'#20262F');
+  apx(c,41,54,13,2,'#3E4757');
+  for(var i=0;i<4;i++){ apx(c,41,59+i*4,13,1,'#39424F'); apx(c,47,59+i*4,1,3,'#39424F'); }
+  apx(c,41,74,13,2,AP.ink);
+}
+/* the knife: the handle runs down inside the fist, so only the guard and the blade
+   stand above the hand */
+function artKnife(c,dy){
+  /* handle, inside the hand */
+  boxed(c,27,28,14,30,AP.wd);
+  apx(c,29,30,10,2,AP.wdL);
+  /* crossguard, sitting on the knuckles */
+  boxed(c,20,30,30,8,AP.stlD);
+  apx(c,22,31,26,2,AP.stlL);
+  apx(c,22,36,26,1,AP.stlX);
+  apx(c,23,34,24,1,AP.stl);
+  /* the blade: stepped rows so the lean stays on the pixel grid */
+  var rows=23, baseX=26, baseY=29, lean=0.92;
+  for(var r=0;r<rows;r++){
+    var yy=baseY-r, xx=Math.round(baseX-r*lean), w2=Math.round(19-r*0.36);
+    apx(c,xx,yy,w2,1,AP.stl);
+    apx(c,xx,yy,3,1,AP.stlL);
+    apx(c,xx+w2-3,yy,3,1,AP.stlD);
+    apx(c,xx+w2,yy,1,1,AP.ink);
+  }
+  var tx=Math.round(baseX-(rows-1)*lean), ty=baseY-rows+1;
+  apx(c,tx-1,ty,3,1,AP.stlL);
+  apx(c,tx+2,ty,2,1,AP.ink);
+  apx(c,tx+1,ty+1,2,1,AP.ink);
+}
+function artFlash(c,kind){
+  /* muzzle flash for the gun, a swipe for the knife */
+  if(kind==='gun'){
+    var fx=29, fy=6;
+    apx(c,fx-4,fy-6,16,5,AP.gold); apx(c,fx-2,fy-9,12,3,AP.gold);
+    apx(c,fx-7,fy-2,22,5,AP.gold); apx(c,fx-2,fy+3,12,3,AP.gold);
+    apx(c,fx-2,fy-4,9,9,AP.white); apx(c,fx,fy-2,5,5,AP.white);
+    apx(c,fx-11,fy,7,3,AP.red); apx(c,fx+10,fy,7,3,AP.red);
+  } else {
+    for(var i=0;i<16;i++){
+      var t=i/15, x=30-t*26, y=14+t*10;
+      apx(c,x,y,3,2,'rgba(255,255,255,'+(0.75*(1-t)).toFixed(2)+')');
+    }
+  }
+}
 function drawWeapon(){
   if(!wctx) return;
   var W=window.innerWidth, H=window.innerHeight;
@@ -1113,162 +1349,19 @@ function drawWeapon(){
   var w=S.cur, now=performance.now();
   var dur=(w==='gun')?240:((w==='blade')?330:270);
   var p=(FROZEN!=null)?FROZEN:clamp((now-FIRE.anim)/dur,0,1);
-  var S0=Math.min(H*0.40,W*0.64)/250;
-  var bob=Math.sin(FRAME*0.07)*2.6;
-  var OL='#241A12';
-  var SKIN='#E9BB8E', SKIN_D='#C98F62', SKIN_L='#F9DDB9', SKIN_X='#B0764B';
-  var SLEEVE='#42506A', SLEEVE_D='#2C3546';
-  var STEEL='#CBD6E4', STEEL_D='#8FA0B4', STEEL_L='#F6FAFF';
-  var WOOD='#8A6534', WOOD_D='#5B4120', WOOD_L='#A57C46';
-  var GUN_D='#232A35', GUN='#3E4757', GUN_L='#5D6A7C', SIGHT='#AEBBCB';
-
-  wctx.save();
-  wctx.translate(W*0.5, H+10+bob);
-  wctx.scale(S0,S0);
-  wctx.lineJoin='round'; wctx.lineCap='round';
-  wctx.strokeStyle=OL; wctx.lineWidth=4;
-
-  function R(x,y,ww,hh,r,fill){
-    var x2=x+ww,y2=y+hh;
-    wctx.beginPath();
-    wctx.moveTo(x+r,y); wctx.lineTo(x2-r,y); wctx.quadraticCurveTo(x2,y,x2,y+r);
-    wctx.lineTo(x2,y2-r); wctx.quadraticCurveTo(x2,y2,x2-r,y2);
-    wctx.lineTo(x+r,y2); wctx.quadraticCurveTo(x,y2,x,y2-r);
-    wctx.lineTo(x,y+r); wctx.quadraticCurveTo(x,y,x+r,y); wctx.closePath();
-    wctx.fillStyle=fill; wctx.fill(); wctx.stroke();
-  }
-  function P(pts,fill){ wctx.beginPath(); wctx.moveTo(pts[0][0],pts[0][1]);
-    for(var q=1;q<pts.length;q++) wctx.lineTo(pts[q][0],pts[q][1]);
-    wctx.closePath(); wctx.fillStyle=fill; wctx.fill(); wctx.stroke(); }
-  function F(pts,fill){ wctx.beginPath(); wctx.moveTo(pts[0][0],pts[0][1]);
-    for(var q=1;q<pts.length;q++) wctx.lineTo(pts[q][0],pts[q][1]);
-    wctx.closePath(); wctx.fillStyle=fill; wctx.fill(); }
-  function L(x1,y1,x2,y2,col,lw){ wctx.beginPath(); wctx.moveTo(x1,y1); wctx.lineTo(x2,y2);
-    wctx.strokeStyle=col; wctx.lineWidth=lw; wctx.stroke();
-    wctx.strokeStyle=OL; wctx.lineWidth=4; }
-
-  /* ---------------- the arm, shared by all three weapons ---------------- */
-  function arm(){
-    P([[-64,420],[-56,-96],[56,-96],[64,420]],SLEEVE);
-    F([[-64,420],[-56,-96],[-22,-96],[-30,420]],SLEEVE_D);
-    F([[26,-96],[56,-96],[64,420],[34,420]],'rgba(0,0,0,0.10)');
-    R(-60,-46,120,26,9,SLEEVE_D);
-    L(-52,-48,52,-48,'rgba(255,255,255,0.10)',3);
-  }
-
-  /* ---------------- the hand: a fist seen from the owner's eyes ---------------- */
-  function fist(){
-    /* wrist, narrower than the hand */
-    R(-40,-66,80,24,12,SKIN_D);
-    L(-22,-56,22,-56,SKIN_X,2.6);
-    /* knuckles first, so the hand mass covers their lower halves */
-    for(var i=0;i<4;i++){
-      var x=-58+i*29, y=-202+i*3.4;
-      R(x,y,27,26,12,(i===3)?SKIN:SKIN_L);
-      F([[x+4,y+2],[x+23,y+2],[x+23,y+8],[x+4,y+8]],'rgba(255,255,255,0.35)');
-    }
-    /* the hand as one mass over them */
-    wctx.beginPath();
-    wctx.moveTo(-58,-190);
-    wctx.lineTo(56,-180);
-    wctx.quadraticCurveTo(62,-120,58,-96);
-    wctx.quadraticCurveTo(52,-64,34,-62);
-    wctx.lineTo(-32,-62);
-    wctx.quadraticCurveTo(-52,-66,-56,-96);
-    wctx.quadraticCurveTo(-62,-130,-58,-190);
-    wctx.closePath();
-    wctx.fillStyle=SKIN; wctx.fill(); wctx.stroke();
-    /* creases between the folded fingers */
-    for(var c=0;c<3;c++){
-      var cx2=-30+c*29;
-      L(cx2,-176+c*3.4,cx2,-144+c*3.4,'rgba(160,105,66,0.70)',2.4);
-    }
-    /* the fold where the fingers curl under, and a shadow beneath it */
-    L(-54,-140,54,-132,'rgba(150,98,60,0.75)',2.8);
-    F([[-56,-138],[56,-130],[56,-120],[-56,-128]],'rgba(150,98,60,0.16)');
-    /* thumb: two segments with a joint, crossing low over the index finger */
-    wctx.save(); wctx.translate(-6,-96); wctx.rotate(-0.60);
-      R(-40,-19,46,38,17,SKIN);
-      F([[-36,-16],[-14,-16],[-14,8],[-36,8]],'rgba(255,255,255,0.16)');
-      L(2,-18,2,19,'rgba(150,98,60,0.62)',2.6);
-      R(0,-16,42,32,14,SKIN);
-      F([[0,5],[34,5],[34,14],[0,14]],'rgba(36,26,18,0.10)');
-      L(10,-14,30,-12,'rgba(150,98,60,0.45)',2);
-      R(26,-11,15,22,6,SKIN_L);
-      F([[30,-8],[39,-8],[39,-1],[30,-1]],'rgba(255,255,255,0.40)');
-    wctx.restore();
-    /* form: light on the left edge, shade on the right */
-    F([[-58,-184],[-47,-186],[-47,-70],[-55,-72]],'rgba(255,255,255,0.12)');
-    F([[44,-180],[56,-178],[58,-92],[46,-90]],'rgba(36,26,18,0.12)');
-  }
-
-  /* ---------------- fire pose ---------------- */
-  if(w==='fist'){
-    var k=Math.sin(Math.PI*p);
-    wctx.translate(0,46*k); wctx.scale(1-0.05*k,1-0.05*k);
-    wctx.rotate(-0.07);
-    arm(); fist();
-  } else if(w==='blade'){
-    var k2=(p<0.45)?(p/0.45):(1-(p-0.45)/0.55);
-    wctx.rotate(0.10-0.62*k2); wctx.translate(-10*k2,-6*k2);
-    wctx.save(); wctx.translate(-4,-118); wctx.rotate(-0.14); wctx.scale(0.58,0.58); arm(); wctx.restore();
-    /* handle + guard + blade */
-    wctx.save();
-    wctx.translate(18,-200); wctx.rotate(-0.95);
-      R(-70,-14,52,28,9,WOOD);
-      L(-58,-13,-58,13,WOOD_D,3); L(-46,-13,-46,13,WOOD_D,3); L(-34,-13,-34,13,WOOD_D,3);
-      R(-22,-20,12,40,4,STEEL_D);
-      F([[-20,-16],[-10,-16],[-10,16],[-20,16]],'rgba(255,255,255,0.18)');
-      P([[-8,-18],[74,-12],[88,-2],[74,8],[-8,14]],STEEL);
-      F([[-8,-13],[70,-8],[80,-2],[70,4],[-8,7]],STEEL_L);
-      L(-2,-9,72,-3,'#FFFFFF',3);
-    wctx.restore();
-    wctx.save(); wctx.translate(-4,-118); wctx.rotate(-0.14); wctx.scale(0.58,0.58); fist(); wctx.restore();
-    if(p<0.45){
-      wctx.globalAlpha=0.30*(1-p/0.45);
-      wctx.strokeStyle='#FFFFFF'; wctx.lineWidth=10;
-      wctx.beginPath(); wctx.arc(0,-150,130,Math.PI*1.05,Math.PI*1.85); wctx.stroke();
-      wctx.globalAlpha=1; wctx.strokeStyle=OL; wctx.lineWidth=4;
-    }
-  } else {
-    var k3=(p<0.22)?(p/0.22):(1-(p-0.22)/0.78);
-    wctx.translate(0,10*k3); wctx.rotate(-0.07*k3);
-    wctx.save(); wctx.translate(-16,-40); wctx.rotate(-0.10); wctx.scale(0.62,0.62); arm(); wctx.restore();
-    /* the pistol: grip down through the hand, frame over the knuckles */
-    wctx.save();
-    wctx.translate(-10,-152); wctx.rotate(-0.25);
-      P([[-16,2],[12,-2],[2,72],[-6,70]],GUN_D);
-      F([[-10,6],[8,2],[2,62],[-4,60]],'rgba(255,255,255,0.07)');
-      wctx.beginPath(); wctx.arc(12,8,13,0.2,Math.PI*1.2); wctx.stroke();
-      R(-20,-26,62,30,4,GUN);
-      R(-22,-72,66,48,5,GUN);
-      R(-22,-72,66,11,5,GUN_L);
-      R(42,-66,26,34,4,GUN_L);
-      R(64,-62,10,26,2,'#14181F');
-      R(56,-82,7,12,2,SIGHT);
-      R(-16,-82,9,12,2,SIGHT);
-      R(-6,-56,24,12,2,'#151A22');
-      for(var si=0;si<4;si++) L(32+si*5,-64,32+si*5,-34,'rgba(0,0,0,0.35)',2);
-    wctx.restore();
-    wctx.save(); wctx.translate(-16,-40); wctx.rotate(-0.10); wctx.scale(0.62,0.62); fist(); wctx.restore();
-    if(p<0.42){
-      var fl=1-p/0.42;
-      wctx.save(); wctx.translate(-10,-152); wctx.rotate(-0.25);
-      var fx0=68, fy0=-48, R1=26*fl+12, R2=11*fl+5;
-      wctx.fillStyle='#FFD98A'; wctx.strokeStyle='#E4572E'; wctx.lineWidth=4;
-      wctx.beginPath();
-      for(var q=0;q<16;q++){
-        var an=-Math.PI/2+q*Math.PI/8, rr=(q%2?R2:R1);
-        var px=fx0+Math.cos(an)*rr, py=fy0+Math.sin(an)*rr;
-        if(q===0) wctx.moveTo(px,py); else wctx.lineTo(px,py);
-      }
-      wctx.closePath(); wctx.fill(); wctx.stroke();
-      wctx.fillStyle='#FFF6DC';
-      wctx.beginPath(); wctx.arc(fx0,fy0,9*fl+4,0,Math.PI*2); wctx.fill();
-      wctx.restore();
-    }
-  }
-  wctx.restore();
+  var firing=(FROZEN!=null)?(FROZEN>0&&FROZEN<0.45):(now-FIRE.anim<dur*0.55);
+  var c=artCtx();
+  c.clearRect(0,0,ART.w,ART.h);
+  var kick=0;
+  if(w==='fist'){ if(firing) kick=-Math.round(6*Math.sin(Math.PI*p)); artFist(c,0); }
+  else if(w==='blade'){ kick=firing?-Math.round(5*Math.sin(Math.PI*p)):0; artKnife(c,12); artFist(c,12); if(firing) artFlash(c,'blade'); }
+  else { kick=firing?-Math.round(4*Math.sin(Math.PI*p)):0; artPistol(c); artFist(c,18); if(firing) artFlash(c,'gun'); }
+  /* whole-pixel scale, so nothing in the art is resampled */
+  var scale=Math.max(3,Math.round(Math.min(H*0.36,W*0.60)/ART.h));
+  var dw=ART.w*scale, dh=ART.h*scale;
+  var bob=Math.round(Math.sin(FRAME*0.06)*1)*scale;
+  wctx.imageSmoothingEnabled=false;
+  wctx.drawImage(ART.cv, Math.round(W*0.5-dw/2), Math.round(H+2-dh+bob+kick*scale), dw, dh);
 }
 
 </script>
