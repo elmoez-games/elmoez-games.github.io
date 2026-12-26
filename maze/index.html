@@ -157,6 +157,11 @@ f{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI"
 .lg.exit{background:#4CAF7A;border-radius:50%}
 .toast{top:calc(124px + env(safe-area-inset-top));max-width:80vw}
 
+/* the power bar: the alarm bar's shape and weight, graduated into five steps */
+.hpower{position:relative;width:96px;height:16px;background:rgba(244,236,221,.25);border:2.5px solid var(--ink);border-radius:999px;overflow:hidden}
+.hpower i{position:absolute;right:0;top:0;bottom:0;background:var(--accent);transition:width .22s steps(5,end)}
+.hpower::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to left,transparent 0,transparent calc(20% - 2px),rgba(14,17,22,.9) calc(20% - 2px),rgba(14,17,22,.9) 20%)}
+
 </style>
 </head>
 <body>
@@ -241,7 +246,7 @@ var MAP=[
 "###################"
 ];
 var MW=MAP[0].length, MH=MAP.length;
-var DOORS=[], START={x:1.5,y:1.5}, EXIT={x:1.5,y:1.5}, START_A=0, BUILD='12';
+var DOORS=[], START={x:1.5,y:1.5}, EXIT={x:1.5,y:1.5}, START_A=0, BUILD='13';
 (function(){
   for(var y=0;y<MH;y++) for(var x=0;x<MW;x++){
     if(MAP[y][x]==='D') DOORS.push({x:x,y:y,id:DOORS.length});
@@ -306,7 +311,7 @@ function syncKnob(){
 }
 
 /* ---------------- state ---------------- */
-var S={opened:{}, health:3, alarm:0, wrongs:0, catches:0, t0:0, doorsOpened:0,
+var S={opened:{}, health:5, alarm:0, wrongs:0, catches:0, t0:0, doorsOpened:0,
   coins:0, weapons:{fist:1,blade:0,gun:0,mg:0}, cur:'fist', ammo:0, ammoMg:0, kills:0};
 var P={x:START.x,y:START.y,a:0,vx:0,vy:0};
 var GS=[], MSG={t:'',until:0}, VIEW='start', PAUSED=true, Q=null, FRAME=0, T0=0;
@@ -323,7 +328,7 @@ function loadSave(){
 }
 function resetLevel(keepDoors){
   P.x=START.x; P.y=START.y; P.a=START_A;
-  S.health=3; S.alarm=0; S.wrongs=0; S.catches=0; S.t0=performance.now();
+  S.health=5; S.alarm=0; S.wrongs=0; S.catches=0; S.t0=performance.now();
   if(!keepDoors){ S.opened={}; S.doorsOpened=0; saveGame(); }
   spawnGuards(); VIEW='play'; PAUSED=false; Q=null; SHOP=false; MAPOPEN=false; FIRE.next=0;
 }
@@ -809,19 +814,37 @@ function updateGuards(dt){
     if(d<0.6) hitPlayer();
   }
 }
+/* One contact is one blow. After a blow the guard cannot land another for
+   HIT_GAP ms, and the blow itself shoves the player out of arm's reach, so a
+   guard standing on him deals a steady rhythm of single hits he can walk away
+   from, rather than emptying him in one touch. Five blows end the round. */
+var HIT_GAP=1100, HP_MAX=5, REGEN_MS=1400, REGEN_AFTER=900, NEXTREGEN=0;
 function hitPlayer(){
   var now=performance.now();
   if(now<INV) return;
-  INV=now+1900;
+  INV=now+HIT_GAP;
   S.health--; S.catches++; S.alarm=Math.min(100,S.alarm+20); sfx('hit');
+  shoveBack();
   if(S.health<=0){
-    S.health=3; P.x=START.x; P.y=START.y; P.a=START_A; S.alarm=0;
+    S.health=HP_MAX; P.x=START.x; P.y=START.y; P.a=START_A; S.alarm=0;
     toast('أمسكوا بك. رجعت لزنزانتك — والأبواب اللي فتحتها فضلت مفتوحة.');
-  } else {
-    var back=lastDoorPos(); P.x=back.x; P.y=back.y;
-    toast('حارس لمسك. رجعت لآخر باب فتحته.');
   }
   renderUI();
+}
+/* push him away from whoever hit him, in small steps that respect the walls */
+function shoveBack(){
+  var gx=P.x, gy=P.y, best=1e9;
+  for(var i=0;i<GS.length;i++){
+    var g=GS[i]; if(g.down) continue;
+    var d=Math.hypot(P.x-g.x,P.y-g.y);
+    if(d<best){ best=d; gx=g.x; gy=g.y; }
+  }
+  var dx=P.x-gx, dy=P.y-gy, l=Math.hypot(dx,dy)||1, want=0.62;
+  for(var k=0;k<12;k++){
+    var nx=P.x+dx/l*(want/12), ny=P.y+dy/l*(want/12);
+    if(freeAt(nx,P.y)) P.x=nx;
+    if(freeAt(P.x,ny)) P.y=ny;
+  }
 }
 function lastDoorPos(){
   var best=null;
@@ -947,10 +970,10 @@ function setBanner(on){
 }
 function hudHTML(){
   if(VIEW!=='play') return '';
-  var hearts=''; for(var i=0;i<3;i++) hearts+=heartIcon(i<S.health);
+  
   var door=facingDoor();
   return '<div class="hud">'+
-    '<div class="hhearts">'+hearts+'</div>'+
+    '<div class="hpower"><i style="width:'+Math.round(S.health/HP_MAX*100)+'%"></i></div>'+
     '<div class="hcoin">'+pgv(S.coins)+'</div>'+
     '<div class="hdoor">أبواب '+pgv(S.doorsOpened+' / '+DOORS.length)+'</div>'+
     '<div class="halarm"><i style="width:'+Math.round(S.alarm)+'%"></i><span>إنذار</span></div>'+
@@ -1186,8 +1209,8 @@ function syncHud(){
   if(bar) bar.style.width=Math.round(S.alarm)+'%';
   if(hudCache.hp!==S.health){
     hudCache.hp=S.health;
-    var hh=u.querySelector('.hhearts');
-    if(hh){ var s=''; for(var i=0;i<3;i++) s+=heartIcon(i<S.health); hh.innerHTML=s; }
+    var hh=u.querySelector('.hpower i');
+    if(hh) hh.style.width=Math.round(S.health/HP_MAX*100)+'%';
   }
   if(hudCache.doors!==S.doorsOpened){
     hudCache.doors=S.doorsOpened;
@@ -1208,6 +1231,17 @@ function frame(ts){
     S.alarm=Math.max(0,S.alarm-1.7*dt);
     updatePlayer(dt);
     updateGuards(dt);
+    /* the power comes back once no guard is on him and no blow has landed for
+       a moment: one fifth every REGEN_MS, so an empty bar refills in 7 s. It
+       never runs on the round that was just lost: the new round starts full. */
+    if(S.health<HP_MAX){
+      var now2=performance.now(), chased=false;
+      for(var gi=0;gi<GS.length;gi++) if(!GS[gi].down && GS[gi].mode==='chase') chased=true;
+      if(!chased && now2>INV+REGEN_AFTER){
+        if(!NEXTREGEN) NEXTREGEN=now2+REGEN_MS;
+        else if(now2>=NEXTREGEN){ S.health=Math.min(HP_MAX,S.health+1); NEXTREGEN=now2+REGEN_MS; syncHud(); }
+      } else NEXTREGEN=0;
+    } else NEXTREGEN=0;
     if(FRAME%6===0) syncHud();
   }
   if(HOLD) fire();
