@@ -46,6 +46,8 @@ f{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI"
 .big{display:block;width:100%;margin-top:12px;padding:13px 16px;font-size:19px;font-weight:700;background:var(--accent);
   color:#fff;border:3px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink)}
 .big:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.buildtag{display:inline-block;margin-top:10px;padding:3px 12px;border-radius:999px;background:rgba(11,14,19,.06);
+  border:2px solid rgba(11,14,19,.22);font-size:12.5px;font-weight:800;color:#5b4f43;letter-spacing:.4px}
 .mini{margin-top:10px;font-size:12px;color:#5b4f43;line-height:1.6}
 .packwarn{margin-top:10px;font-size:11.5px;background:#FFF3CD;border:2.5px solid var(--ink);border-radius:10px;padding:6px 8px;text-align:right}
 .qcard{max-height:calc(100dvh - 26px);overflow:auto}
@@ -228,29 +230,40 @@ function sfx(k){
 
 /* ---------------- the map: hand-built, fixed ---------------- */
 var MAP=[
-"###################",
-"#S.D..............#",
-"####...####...###.#",
-"####...####...###D#",
-"#################.#",
-"#.................#",
-"#.##...############",
-"#D##...############",
-"#.#################",
-"#.................#",
-"############...##.#",
-"############...##D#",
-"#################.#",
-"#E................#",
-"###################"
+"#############################",
+"#S#.#.................#.....#",
+"#.#.#.#.##.##.#######.#.#.###",
+"#.#...#.....#...#...#.......#",
+"#.#####D###.#.#.#.#.#.#.###.#",
+"#...#...#.#.....#...#.#.#...#",
+"###.#.###.#######.###.###.#.#",
+"#.#.#.#...#.....#...#.....#.#",
+"#.#.#.#.###.###D#.#.#######.#",
+"#.#...#.....#.#...#.......#.#",
+"#.#####.#####.#######.###.#.#",
+"#.....#.....#..D....#...#.#.#",
+"#.#.#.#####.#.#####.###.###.#",
+"#.#.#.....#...#...#...#.#...#",
+"#.#.###.#######.#####.#.#.###",
+"#.#...#.#...........#.#.#D#.#",
+"#.###.###.#########.#.#.#.#.#",
+"#...#...#.........#.#.#...#.#",
+"###.###.#########.#.#.#####.#",
+"#.....#...........#........E#",
+"#############################"
 ];
 var MW=MAP[0].length, MH=MAP.length;
-var DOORS=[], START={x:1.5,y:1.5}, EXIT={x:17.5,y:11.5};
+var DOORS=[], START={x:1.5,y:1.5}, EXIT={x:1.5,y:1.5}, START_A=0, BUILD='9';
 (function(){
   for(var y=0;y<MH;y++) for(var x=0;x<MW;x++){
     if(MAP[y][x]==='D') DOORS.push({x:x,y:y,id:DOORS.length});
     if(MAP[y][x]==='S') START={x:x+0.5,y:y+0.5};
     if(MAP[y][x]==='E') EXIT={x:x+0.5,y:y+0.5};
+  }
+  var dirs=[[1,0],[0,1],[-1,0],[0,-1]];
+  for(var i=0;i<dirs.length;i++){
+    var nx=Math.floor(START.x)+dirs[i][0], ny=Math.floor(START.y)+dirs[i][1];
+    if(MAP[ny] && MAP[ny][nx] && MAP[ny][nx]!=='#'){ START_A=i*Math.PI/2; break; }
   }
 })();
 function cellAt(x,y){
@@ -277,11 +290,17 @@ var FIRE={next:0, anim:-9999, w:'fist', flash:0};
 var FROZEN=null;   /* test hook: pin a weapon-animation frame for stills */
 var COARSE=(function(){ try{ return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window); }catch(e){ return false; } })();
 var TURN={dir:0,id:null,t:0};
-var STICK={x:0.20, y:0.70, id:null, steer:false, kx:0, ky:0, tx:0, ty:0, LIM:28, DZ:5};
+var STICK={x:0.20, y:0.70, id:null, steer:false, kx:0, ky:0, tx:0, ty:0, ox:0, oy:0, LIM:28, DZ:5};
+var LOOK={id:null,x:0,t:0,moved:0}, LOOK_K=0.0075;   /* a slide anywhere turns him */
 var KNODE=null, KNLAST={x:-999,y:-999};
+function stickStart(e){
+  /* wherever the thumb lands is the centre, so touching the pad never walks him */
+  STICK.steer=true; STICK.id=e.pointerId;
+  STICK.ox=e.clientX; STICK.oy=e.clientY;
+  STICK.tx=0; STICK.ty=0; STICK.kx=0; STICK.ky=0;
+}
 function stickTo(e){
-  var cx=STICK.x*window.innerWidth, cy=STICK.y*window.innerHeight;
-  var dx=e.clientX-cx, dy=e.clientY-cy, m=Math.hypot(dx,dy);
+  var dx=e.clientX-STICK.ox, dy=e.clientY-STICK.oy, m=Math.hypot(dx,dy);
   if(m>STICK.LIM){ dx=dx/m*STICK.LIM; dy=dy/m*STICK.LIM; }
   if(m<STICK.DZ){ dx=0; dy=0; }
   STICK.tx=dx; STICK.ty=dy;
@@ -310,16 +329,18 @@ function loadSave(){
   }catch(e){}
 }
 function resetLevel(keepDoors){
-  P.x=START.x; P.y=START.y; P.a=0;
+  P.x=START.x; P.y=START.y; P.a=START_A;
   S.health=3; S.alarm=0; S.wrongs=0; S.catches=0; S.t0=performance.now();
   if(!keepDoors){ S.opened={}; S.doorsOpened=0; saveGame(); }
   spawnGuards(); VIEW='play'; PAUSED=false; Q=null; SHOP=false; MAPOPEN=false; FIRE.next=0;
 }
 function spawnGuards(){
   GS=[
-    {x:3.5,y:5.5,ang:0,path:[{x:3.5,y:5.5},{x:15.5,y:5.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
-    {x:14.5,y:9.5,ang:0,path:[{x:14.5,y:9.5},{x:6.5,y:9.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
-    {x:15.5,y:13.5,ang:0,path:[{x:15.5,y:13.5},{x:7.5,y:13.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0}
+    {x:5.5,y:5.5,ang:0,path:[{x:5.5,y:5.5},{x:5.5,y:9.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
+    {x:14.5,y:1.5,ang:0,path:[{x:14.5,y:1.5},{x:21.5,y:1.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
+    {x:27.5,y:6.5,ang:0,path:[{x:27.5,y:6.5},{x:27.5,y:13.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
+    {x:23.5,y:11.5,ang:0,path:[{x:23.5,y:11.5},{x:23.5,y:15.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
+    {x:11.5,y:7.5,ang:0,path:[{x:11.5,y:7.5},{x:15.5,y:7.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0}
   ];
 }
 function toast(t){ MSG={t:t,until:performance.now()+2600}; renderUI(); }
@@ -389,10 +410,26 @@ function interact(){
 /* ---------------- renderer ---------------- */
 var cv=null, ctx=null, wcv=null, wctx=null, IW=320, IH=200, ZB=new Float32Array(512), SPR={};
 var PAL=[
-  {wall:'#B4BCC8', wall2:'#98A2B0', floor:'#8A8A8A', ceil:'#5C94D8', door:'#9A6B34', sky0:'#3E6FB0', sky1:'#BBD4F2'},
-  {wall:'#AEB8C4', wall2:'#939DAB', floor:'#8A8478', ceil:'#5C94D8', door:'#A5763A', sky0:'#3E6FB0', sky1:'#C6DCF4'},
-  {wall:'#A6B4CC', wall2:'#8A98B0', floor:'#8E8E96', ceil:'#5C94D8', door:'#B08248', sky0:'#35649F', sky1:'#B6D0EE'}
+  {tint:[1.00,1.00,1.00]},
+  {tint:[1.04,1.00,0.94]},
+  {tint:[0.94,0.97,1.05]}
 ];
+/* the one palette the whole game is drawn from: cold stone, warm brick and wood,
+   muted uniform blue, tanned skin, and a single ink outline everywhere */
+var C={
+  ink:'#090B0F',
+  stoneD:'#525863', stone:'#737A88', stoneL:'#949CAB', stoneH:'#B7BFCD',
+  morD:'#23272E', mor:'#2E333B',
+  brickD:'#6B3D2A', brick:'#8C5238', brickL:'#AC6C4C',
+  woodD:'#3E2714', wood:'#5B3A1E', woodL:'#7C5229', woodH:'#9A6836',
+  ironD:'#2B3038', iron:'#454C58', ironL:'#646D7C', ironH:'#8B94A2',
+  brass:'#B98A24', brassL:'#E0B24A',
+  skinD:'#8A5530', skin:'#C08556', skinL:'#DFA97A', skinH:'#F2C79A',
+  uniD:'#232D3B', uni:'#33445A', uniL:'#4A607C',
+  helmD:'#2A3038', helm:'#3E4650', helmL:'#5A6470',
+  ceilD:'#33383F', ceil:'#484F5A', ceilL:'#5E6673',
+  floorD:'#4A473F', floor:'#615D53', floorL:'#78726A'
+};
 function hex2rgb(h){ h=h.replace('#',''); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
 function shade(h,k){
   var c=hex2rgb(h);
@@ -421,119 +458,220 @@ function resize(){
 function makeTextures(){
   function tex(build){ var c=document.createElement('canvas'); c.width=64; c.height=64;
     var x=c.getContext('2d'); x.imageSmoothingEnabled=false; build(x); return c; }
-  function px(x,px2,py,w,h,col){ x.fillStyle=col; x.fillRect(px2,py,w,h); }
-  function stone(base, mortar, lite, dark, seed){
+  function px(x,a,b,w,h,col){ x.fillStyle=col; x.fillRect(a,b,w,h); }
+  function rng(seed){ var r=seed; return function(){ r=(r*1103515245+12345)&0x7fffffff; return (r>>9)%1000/1000; }; }
+
+  /* masonry: courses of blocks, dark mortar between them, every block lit on its
+     top-left and shaded on its bottom-right so the wall reads as stone, not paint */
+  function masonry(o){
     return tex(function(x){
-      x.fillStyle=mortar; x.fillRect(0,0,64,64);
-      var rnd=seed;
-      function rndNext(){ rnd=(rnd*1103515245+12345)&0x7fffffff; return (rnd>>9)%1000/1000; }
-      var rows=4, rh=16;
+      px(x,0,0,64,64,o.mortar);
+      var rows=o.rows, bh=64/rows, bw=o.bw, rnd=rng(o.seed);
       for(var r=0;r<rows;r++){
-        var off=(r%2)?16:0;
-        for(var b2=-1;b2<3;b2++){
-          var bx=b2*32+off, by=r*rh;
-          px(x,bx+2,by+2,29,13,base);
-          /* per-block tone variation, kept subtle so the wall stays even */
-          var v=rndNext();
-          if(v>0.72) px(x,bx+2,by+2,29,13,lite);
-          else if(v<0.24) px(x,bx+2,by+2,29,13,dark);
-          /* bevel: lit top+left, shaded bottom+right */
-          px(x,bx+2,by+2,29,1,'rgba(255,255,255,0.42)');
-          px(x,bx+2,by+2,1,13,'rgba(255,255,255,0.30)');
-          px(x,bx+2,by+14,29,1,'rgba(0,0,0,0.30)');
-          px(x,bx+30,by+2,1,13,'rgba(0,0,0,0.22)');
-          /* a couple of pits, in the Wolf habit of small dark speckles */
-          if(rndNext()>0.55) px(x,bx+8+Math.floor(rndNext()*16),by+5+Math.floor(rndNext()*7),2,2,'rgba(0,0,0,0.22)');
-          if(rndNext()>0.70) px(x,bx+8+Math.floor(rndNext()*16),by+5+Math.floor(rndNext()*7),1,1,'rgba(255,255,255,0.30)');
+        var off=(r%2)?Math.round(bw/2):0, by=Math.round(r*bh);
+        var hgt=Math.round((r+1)*bh)-by-2;
+        for(var b=-1;b<64/bw+1;b++){
+          var bx=Math.round(b*bw+off), w=Math.round(bw)-2;
+          var v=rnd();
+          var base=(v>0.80)?o.l:(v<0.22?o.d:o.m);
+          px(x,bx+1,by+1,w,hgt,base);
+          /* chipped corner, so no two blocks are identical */
+          if(rnd()>0.62){ px(x,bx+1+Math.floor(rnd()*w*0.5),by+1+Math.floor(rnd()*hgt*0.5),2,2,o.d); }
+          px(x,bx+1,by+1,w,1,o.hi);
+          px(x,bx+1,by+1,1,hgt,o.hi);
+          px(x,bx+1,by+hgt,w,1,o.sh);
+          px(x,bx+w,by+1,1,hgt,o.sh);
+          if(rnd()>0.55) px(x,bx+3+Math.floor(rnd()*(w-6)),by+2+Math.floor(rnd()*(hgt-4)),1,1,o.sh);
+          if(rnd()>0.72) px(x,bx+3+Math.floor(rnd()*(w-6)),by+2+Math.floor(rnd()*(hgt-4)),1,1,o.hi);
         }
       }
-      /* a single course of shadow under the top row, as in the Wolf walls */
-      px(x,0,0,64,2,'rgba(0,0,0,0.18)');
     });
   }
-  SPR.tex=[
-    stone('#B4BCC8','#5E6672','#C2CAD6','#A2AAB6',7),
-    stone('#AEB8C4','#5A6270','#BCC6D2','#9CA6B4',13),
-    stone('#A6B4CC','#525C70','#B4C2DA','#94A2BA',29)
-  ];
-  SPR.door=tex(function(x){
-    px(x,0,0,64,64,'#5E3D18');
-    for(var i=0;i<4;i++){
-      px(x,3+i*15,2,13,60,i%2?'#8A5E2E':'#9A6B34');
-      px(x,3+i*15,2,1,60,'rgba(255,255,255,0.22)');
-      px(x,15+i*15,2,1,60,'rgba(0,0,0,0.28)');
+  var stone=masonry({rows:5,bw:16,mortar:C.mor,m:C.stone,d:C.stoneD,l:C.stoneL,hi:C.stoneH,sh:C.morD,seed:7});
+  var brick=masonry({rows:8,bw:14,mortar:C.morD,m:C.brick,d:C.brickD,l:C.brickL,hi:'#B87A56',sh:'#47281C',seed:23});
+  var dark =masonry({rows:3,bw:32,mortar:'#20242B',m:C.stoneD,d:'#31353D',l:C.stone,hi:C.stoneL,sh:'#191C22',seed:41});
+
+  /* the floor: big slabs with dark joints and a scatter of grit */
+  var floorT=tex(function(x){
+    px(x,0,0,64,64,'#3E3B35');
+    var rnd=rng(91);
+    for(var ry=0;ry<2;ry++)for(var rx=0;rx<2;rx++){
+      var bx=rx*32, by=ry*32, v=rnd();
+      var base=(v>0.66)?C.floorL:(v<0.3?C.floorD:C.floor);
+      px(x,bx+1,by+1,30,30,base);
+      px(x,bx+1,by+1,30,1,'#8A857B');
+      px(x,bx+1,by+1,1,30,'#615D55');
+      px(x,bx+1,by+30,30,1,'#35322D');
+      px(x,bx+30,by+1,1,30,'#33312D');
+      for(var i=0;i<10;i++){
+        var sx=bx+2+Math.floor(rnd()*27), sy=by+2+Math.floor(rnd()*27);
+        px(x,sx,sy,1,1,rnd()>0.5?'#57544D':'#3E3C37');
+      }
+      if(rnd()>0.7) px(x,bx+4+Math.floor(rnd()*20),by+4+Math.floor(rnd()*20),3,1,'#2C2A26');
     }
-    px(x,0,0,64,3,'#3E2810'); px(x,0,61,64,3,'#3E2810');
-    /* iron strap with rivets */
-    px(x,2,26,60,9,'#6C7684'); px(x,2,26,60,2,'#9AA5B4'); px(x,2,33,60,2,'#3B424C');
-    px(x,6,28,4,4,'#CBD5E1'); px(x,54,28,4,4,'#CBD5E1');
-    /* brass key plate and keyhole */
-    px(x,25,21,15,21,'#B8912A'); px(x,25,21,15,2,'#F0D26A');
-    px(x,25,40,15,2,'#8A6A18');
-    px(x,30,27,5,5,'#241A0C'); px(x,31,31,3,7,'#241A0C');
-    /* dark iron frame on the door edges */
-    px(x,0,0,4,64,'#454C57'); px(x,60,0,4,64,'#454C57');
-    px(x,4,0,1,64,'#6E7885'); px(x,59,0,1,64,'#2C323A');
+  });
+  /* the ceiling: dark boards with a beam, so there is something to read overhead */
+  var ceilT=tex(function(x){
+    px(x,0,0,64,64,C.ceilD);
+    var rnd=rng(57);
+    for(var i=0;i<4;i++){
+      var by=i*16;
+      px(x,0,by+1,64,14,i%2?C.ceil:C.ceilL);
+      px(x,0,by+1,64,1,'#464C57');
+      px(x,0,by+15,64,1,'#14171C');
+      for(var k=0;k<6;k++) px(x,Math.floor(rnd()*64),by+2+Math.floor(rnd()*12),1,1,'#22262D');
+    }
+    px(x,0,0,64,2,'#12151A');
+  });
+
+  SPR.tex=[stone,brick,dark];
+  SPR.floorT=floorT; SPR.ceilT=ceilT;
+  SPR.floorD=floorT.getContext('2d').getImageData(0,0,64,64).data;
+  SPR.ceilD=ceilT.getContext('2d').getImageData(0,0,64,64).data;
+
+  /* a heavy door in a stone frame: planks, two iron bands, brass lock plate */
+  SPR.door=tex(function(x){
+    px(x,0,0,64,64,C.stoneD);
+    for(var r=0;r<4;r++){                       /* stone jambs and lintel */
+      for(var b=0;b<2;b++){
+        var bx=(b?48:0), by=r*16;
+        px(x,bx+1,by+1,14,14,((r+b)%2)?C.stone:C.stoneL);
+        px(x,bx+1,by+1,14,1,C.stoneH);
+        px(x,bx+1,by+14,14,1,C.morD);
+      }
+    }
+    px(x,0,0,64,3,C.stoneH);
+    px(x,0,61,64,3,C.morD);
+    px(x,16,0,32,64,C.woodD);                   /* the door leaf */
+    for(var p=0;p<4;p++){
+      px(x,17+p*8,2,6,60,(p%2)?C.wood:C.woodL);
+      px(x,17+p*8,2,1,60,C.woodH);
+      px(x,22+p*8,2,1,60,C.woodD);
+    }
+    /* panels: two recessed rectangles */
+    [8,36].forEach(function(py){
+      px(x,19,py,26,20,C.woodD);
+      px(x,20,py+1,24,18,C.wood);
+      px(x,20,py+1,24,1,C.woodH);
+      px(x,20,py+18,24,1,'#2A1A0C');
+    });
+    /* iron bands with rivets */
+    [16,44].forEach(function(py){
+      px(x,16,py,32,6,C.iron); px(x,16,py,32,1,C.ironH); px(x,16,py+5,32,1,C.ironD);
+      px(x,19,py+2,2,2,C.ironH); px(x,43,py+2,2,2,C.ironH);
+    });
+    /* brass lock plate and keyhole */
+    px(x,28,28,8,12,C.brass); px(x,28,28,8,1,C.brassL); px(x,28,39,8,1,'#6E4E10');
+    px(x,31,31,2,4,'#1A1206'); px(x,30,35,4,3,'#1A1206');
   });
 }
+
 function makeSprites(){
-  /* the characters are drawn small and upscaled, so every shape stays a bold simple block */
+  /* characters are drawn small and upscaled, so every shape stays a bold simple block */
   function art(w,h,draw){
     var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
     var x=cv.getContext('2d'); x.imageSmoothingEnabled=false; draw(x); return cv;
   }
-  var INK='#0B0E13', SKIN='#E9B98B', SKIN_D='#C2885A', BELT='#2B323D', BOOT='#141A22', LITE='#C7D2E0';
-  function part(c,x,y,w,h,col){ cham(c,x-1,y-1,w+2,h+2,INK); cham(c,x,y,w,h,col); }
-  function guardArt(coat,coatD,helm,eye,gun){
-    return art(24,40,function(c){
-      /* boots and legs */
-      part(c,7,31,4,7,BELT); part(c,13,31,4,7,BELT);
-      part(c,6,36,5,4,BOOT); part(c,12,36,5,4,BOOT);
-      /* coat */
-      part(c,5,17,14,14,coat);
-      apx(c,7,19,3,10,coatD);
-      apx(c,17,19,2,10,coatD);
+  function part(c,x,y,w,h,col){ cham(c,x-1,y-1,w+2,h+2,C.ink); cham(c,x,y,w,h,col); }
+
+  /* a Wolf-style soldier: domed helmet with a brim, hard-shaded face, tunic with
+     a belt and buckle, boots, and a rifle carried across the body */
+  function soldier(o){
+    return art(26,44,function(c){
+      var step=o.step||0;
+      /* boots */
+      part(c,6,37,5,6,C.ink); part(c,14,37,5,6,C.ink);
+      apx(c,7,38,3,1,'#2B313A'); apx(c,15,38,3,1,'#2B313A');
+      /* legs, one forward on the walk frame */
+      part(c,7,28-step,4,10,C.uniD); part(c,14,28+step,4,10,C.uniD);
+      /* tunic */
+      part(c,5,15,16,14,o.coat);
+      apx(c,6,17,2,10,o.coatL);
+      apx(c,18,17,2,10,o.coatD);
+      apx(c,9,15,8,2,o.coatD);          /* collar */
+      apx(c,12,19,1,7,C.ink);           /* button line */
+      apx(c,12,21,1,1,C.brass); apx(c,12,25,1,1,C.brass);
       /* belt and buckle */
-      apx(c,6,27,12,3,BELT); apx(c,11,27,2,3,AP.gold);
-      /* shoulders and arms */
-      part(c,3,18,4,7,coatD); part(c,17,18,4,7,coatD);
-      part(c,3,24,4,7,coat);   part(c,17,24,4,7,coat);
-      apx(c,4,30,3,3,SKIN);    apx(c,17,30,3,3,SKIN_D);
-      /* head: helmet over a plain face */
-      part(c,8,10,8,7,SKIN);
-      apx(c,10,13,2,1,eye); apx(c,14,13,2,1,eye);
-      apx(c,11,16,4,1,SKIN_D);
-      part(c,6,3,12,7,helm);
-      apx(c,7,4,5,1,LITE);
-      part(c,5,9,14,2,coatD);
-      /* the rifle, carried at the right side */
-      if(gun){ apx(c,20,12,2,8,'#5B4120'); apx(c,20,8,2,5,'#78849A'); apx(c,19,17,4,2,INK); }
+      apx(c,5,27,16,3,C.ink); apx(c,11,27,4,3,C.brass); apx(c,12,28,2,1,'#6E4E10');
+      /* arms and hands */
+      part(c,2,17-step,4,9,o.coatD); part(c,20,17+step,4,9,o.coatD);
+      apx(c,3,26-step,3,3,C.skin);   apx(c,21,26+step,3,3,C.skinD);
+      /* head */
+      part(c,9,6,8,9,C.skin);
+      apx(c,10,11,2,2,C.ink); apx(c,14,11,2,2,C.ink);
+      apx(c,12,12,2,2,C.skinD);
+      apx(c,10,14,6,1,C.skinD);
+      /* helmet: dome, brim and a strap under the chin */
+      part(c,7,2,12,7,o.helm);
+      apx(c,8,3,6,1,o.helmL);
+      apx(c,7,7,12,2,o.helmD);
+      apx(c,6,9,14,2,o.helmD);
+      apx(c,7,9,4,1,o.helmL);
+      apx(c,13,9,1,3,C.ink);
+      /* the rifle, angled across the chest */
+      for(var i=0;i<11;i++){ apx(c,21+Math.round(i*0.25),10+i,2,1,C.ironD); }
+      apx(c,22,9,3,2,C.iron); apx(c,23,21,3,5,C.wood); apx(c,23,21,3,1,C.woodH);
     });
   }
-  SPR.guard=guardArt('#3F5C7A','#2A3E53','#4A5464','#0B0E13',true);
-  SPR.guardHot=guardArt('#C1503C','#8E3222','#E4572E','#F2C14E',true);
+  SPR.guard   = soldier({coat:C.uni, coatL:C.uniL, coatD:C.uniD, helm:C.helm, helmL:C.helmL, helmD:C.helmD, step:0});
+  SPR.guardB  = soldier({coat:C.uni, coatL:C.uniL, coatD:C.uniD, helm:C.helm, helmL:C.helmL, helmD:C.helmD, step:1});
+  SPR.guardHot= soldier({coat:'#7A2F26', coatL:'#9C4436', coatD:'#521E18', helm:C.helmD, helmL:C.helm, helmD:'#1A1E24', step:0});
+  /* down: a slumped heap on the floor */
+  SPR.guardDead=art(26,44,function(c){
+    part(c,4,34,18,8,C.uniD);
+    apx(c,5,35,16,2,C.uni);
+    part(c,7,30,7,5,C.skinD);
+    part(c,14,32,8,4,C.helmD);
+    apx(c,15,33,6,1,C.helm);
+    apx(c,20,38,4,4,C.ironD);
+  });
   SPR.exit=art(24,40,function(c){
     /* a lit doorway at the end of the corridor */
-    part(c,5,6,14,33,'#1B3A2A');
-    apx(c,7,8,10,31,'#2E6B4A');
-    apx(c,9,11,6,26,'#4CAF7A');
-    apx(c,11,14,2,20,'#9BE3B6');
-    apx(c,7,8,10,1,'#9BE3B6');
+    part(c,4,4,16,35,C.stoneD);
+    apx(c,6,6,12,33,'#12301F');
+    apx(c,7,7,10,31,'#1F5335');
+    apx(c,9,10,6,26,'#3E8A5E');
+    apx(c,11,13,2,20,'#8FD6AC');
+    apx(c,7,7,10,1,'#8FD6AC');
   });
 }
 function zoneIdx(){ return clamp(S.doorsOpened,0,2); }
+var FLAT=null;
+function wallTexFor(mx,my){
+  /* stone at the cell block, brick through the middle of the maze, dark stone deep in */
+  var band=my/MH;
+  return band<0.40?SPR.tex[0]:(band<0.72?SPR.tex[1]:SPR.tex[2]);
+}
+function drawFlats(dx,dy,plx,ply,tint){
+  if(!FLAT||FLAT.width!==IW||FLAT.height!==IH) FLAT=ctx.createImageData(IW,IH);
+  var d=FLAT.data, fD=SPR.floorD, cD=SPR.ceilD, horizon=IH*0.5;
+  for(var y=0;y<IH;y++){
+    var dyv=y-horizon, row=y*IW*4;
+    if(Math.abs(dyv)<0.75){
+      for(var x0=0;x0<IW;x0++){ d[row]=10; d[row+1]=12; d[row+2]=16; d[row+3]=255; row+=4; }
+      continue;
+    }
+    var rowD=0.5*IH/Math.abs(dyv);
+    var k=clamp(2.85/(1+rowD*0.50),0.24,1);
+    var src=(dyv>0)?fD:cD;
+    var stepX=rowD*plx*2/IW, stepY=rowD*ply*2/IW;
+    var fx=P.x+rowD*(dx-plx), fy=P.y+rowD*(dy-ply);
+    for(var x=0;x<IW;x++){
+      var u=(fx-Math.floor(fx))*64|0, v=(fy-Math.floor(fy))*64|0;
+      var si=(((v<<6)+u)<<2);
+      d[row]=src[si]*k*tint[0]; d[row+1]=src[si+1]*k*tint[1]; d[row+2]=src[si+2]*k*tint[2]; d[row+3]=255;
+      fx+=stepX; fy+=stepY; row+=4;
+    }
+  }
+  ctx.putImageData(FLAT,0,0);
+}
 function drawScene(){
   if(!ctx) return;
-  var pal=PAL[zoneIdx()];
+  var pal=PAL[zoneIdx()], tint=pal.tint;
   var dx=Math.cos(P.a), dy=Math.sin(P.a);
   var plx=-Math.sin(P.a)*0.66, ply=Math.cos(P.a)*0.66;
-  var gc=ctx.createLinearGradient(0,0,0,IH*0.5);
-  gc.addColorStop(0,pal.sky0); gc.addColorStop(0.72,shade(pal.sky1,0.92)); gc.addColorStop(1,shade(pal.sky1,1.06));
-  ctx.fillStyle=gc; ctx.fillRect(0,0,IW,IH*0.5);
-  var gf=ctx.createLinearGradient(0,IH*0.5,0,IH);
-  gf.addColorStop(0,shade(pal.floor,1.35)); gf.addColorStop(1,shade(pal.floor,0.72));
-  ctx.fillStyle=gf; ctx.fillRect(0,IH*0.5,IW,IH-IH*0.5);
-  var tex=SPR.tex[zoneIdx()], horizon=IH*0.5, WH=0.62;
+  drawFlats(dx,dy,plx,ply,tint);
+  var horizon=IH*0.5, WH=1.0;
   for(var x=0;x<IW;x++){
     var camX=2*x/IW-1;
     var rdx=dx+plx*camX, rdy=dy+ply*camX;
@@ -542,11 +680,11 @@ function drawScene(){
     var sx,sy,stepX,stepY;
     if(rdx<0){ stepX=-1; sx=(P.x-mx)*ddx; } else { stepX=1; sx=(mx+1-P.x)*ddx; }
     if(rdy<0){ stepY=-1; sy=(P.y-my)*ddy; } else { stepY=1; sy=(my+1-P.y)*ddy; }
-    var side=0, hit=0, guard=0, isDoor=false;
+    var side=0, hit=0, guard=0, isDoor=false, wtex=SPR.tex[0];
     while(!hit && guard++<64){
       if(sx<sy){ sx+=ddx; mx+=stepX; side=0; } else { sy+=ddy; my+=stepY; side=1; }
       var c=cellAt(mx,my);
-      if(c==='#'){ hit=1; }
+      if(c==='#'){ hit=1; wtex=wallTexFor(mx,my); }
       else if(c==='D'){
         var d=doorAt(mx,my);
         if(d && !S.opened[d.id]){ hit=1; isDoor=true; }
@@ -560,18 +698,20 @@ function drawScene(){
     var y0=horizon+fullH*0.5-lineH;
     var wallX=(side===0)?(P.y+dist*rdy):(P.x+dist*rdx);
     wallX-=Math.floor(wallX);
-    var src=isDoor?SPR.door:tex;
+    var src=isDoor?SPR.door:wtex;
     var srcX=Math.min(63,Math.max(0,Math.floor(wallX*64)));
     ctx.drawImage(src, srcX,0,1,64, x, y0, 1, lineH);
-    var dim=clamp(dist*0.055,0,0.62)+(side?0.10:0);
-    if(dim>0.01){ ctx.fillStyle='rgba(12,16,24,'+dim.toFixed(3)+')'; ctx.fillRect(x,y0,1,lineH); }
-    /* wall coping: a lit top edge so the low wall reads as stone you could see over */
-    ctx.fillStyle=shade(pal.wall,1.16); ctx.fillRect(x,y0,1,Math.max(1,lineH*0.05));
-    ctx.fillStyle='rgba(0,0,0,0.22)'; ctx.fillRect(x,y0+Math.max(1,lineH*0.05),1,Math.max(1,lineH*0.03));
+    var dim=clamp(dist*0.050,0,0.55)+(side?0.08:0);
+    if(dim>0.01){ ctx.fillStyle='rgba(8,11,16,'+Math.min(0.86,dim).toFixed(3)+')'; ctx.fillRect(x,y0,1,lineH); }
   }
   /* sprites: guards and the way out */
   var invDet=1/(plx*dy-ply*dx);
-  var list=GS.filter(function(g){ return !g.down; }).map(function(g){ return {x:g.x,y:g.y,img:(g.mode==='chase'?SPR.guardHot:SPR.guard),scale:0.95}; });
+  var wobble=(Math.floor(performance.now()/230)%2)?1:0;
+  var list=GS.map(function(g){
+    if(g.down) return {x:g.x,y:g.y,img:SPR.guardDead,scale:0.95};
+    var img=g.mode==='chase'?SPR.guardHot:(wobble?SPR.guardB:SPR.guard);
+    return {x:g.x,y:g.y,img:img,scale:0.95};
+  });
   list.push({x:EXIT.x,y:EXIT.y,img:SPR.exit,scale:0.75});
   list.forEach(function(sp){
     var sx2=sp.x-P.x, sy2=sp.y-P.y;
@@ -666,7 +806,7 @@ function hitPlayer(){
   INV=now+1900;
   S.health--; S.catches++; S.alarm=Math.min(100,S.alarm+20); sfx('hit');
   if(S.health<=0){
-    S.health=3; P.x=START.x; P.y=START.y; P.a=0; S.alarm=0;
+    S.health=3; P.x=START.x; P.y=START.y; P.a=START_A; S.alarm=0;
     toast('أمسكوا بك. رجعت لزنزانتك — والأبواب اللي فتحتها فضلت مفتوحة.');
   } else {
     var back=lastDoorPos(); P.x=back.x; P.y=back.y;
@@ -747,10 +887,12 @@ function mapSVG(){
   /* the exit, with a flag and its name */
   var ex=EXIT.x*CS, ey=EXIT.y*CS;
   s+='<rect x="'+(ex-7.5)+'" y="'+(ey-7.5)+'" width="15" height="15" rx="3" fill="#4CAF7A" stroke="#0E1116" stroke-width="1.8"/>';
-  s+='<path d="M'+(ex+11)+' '+(ey+10)+'v-16" stroke="#F4ECDD" stroke-width="1.8"/>';
-  s+='<path d="M'+(ex+11)+' '+(ey-6)+'l10 3.4-10 3.4z" fill="#F4ECDD"/>';
-  s+='<rect x="'+(ex+24)+'" y="'+(ey-11)+'" width="54" height="21" rx="6" fill="rgba(14,17,22,0.86)" stroke="#F4ECDD" stroke-width="1.3"/>';
-  s+='<text x="'+(ex+51)+'" y="'+(ey+4.5)+'" font-size="12.5" font-weight="700" text-anchor="middle" fill="#F4ECDD" font-family="&quot;Noto Naskh Arabic&quot;,Tahoma,sans-serif">المخرج</text>';
+  var flagSide=(ex+82>W)?-1:1;                 /* keep the label inside the plan */
+  s+='<path d="M'+(ex+11*flagSide)+' '+(ey+10)+'v-16" stroke="#F4ECDD" stroke-width="1.8"/>';
+  s+='<path d="M'+(ex+11*flagSide)+' '+(ey-6)+'l'+(10*flagSide)+' 3.4'+(10*flagSide*-1)+' 3.4z" fill="#F4ECDD"/>';
+  var lx=(flagSide>0)?ex+24:ex-24-54;
+  s+='<rect x="'+lx+'" y="'+(ey-11)+'" width="54" height="21" rx="6" fill="rgba(14,17,22,0.86)" stroke="#F4ECDD" stroke-width="1.3"/>';
+  s+='<text x="'+(lx+27)+'" y="'+(ey+4.5)+'" font-size="12.5" font-weight="700" text-anchor="middle" fill="#F4ECDD" font-family="&quot;Noto Naskh Arabic&quot;,Tahoma,sans-serif">المخرج</text>';
   /* him, pointing the way he is facing */
   var px=P.x*CS, py=P.y*CS, deg=P.a*180/Math.PI;
   s+='<circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="9.5" fill="rgba(228,87,46,0.32)"/>';
@@ -891,7 +1033,8 @@ function startHTML(){
     '<p class="sub">إنت السجين. الأبواب مقفولة بأسئلة — كل باب بتفتحه بسؤال صح، والغلط بيشغّل الإنذار '+
     'والحراس بيجروا عليك. اوصل للباب الأخير في آخر السرداب.</p>'+
     '<button class="big" data-act="play">ابدأ الهروب</button>'+
-    '<div class="mini keys">'+(COARSE?'الشمال على العصاية تمشي · اليمين على الشاشة تلفّ أو بالزرارين اللي تحت · «تبديل السلاح» يغيّر السلاح · «عرض المتاهة» فوق بيوريك الخريطة بفلوس · ولما تشوف باب اضغط الرسالة وجاوب':'الأسهم أو W A S D تمشي · الماوس يوجّه · كليك يضرب · E يفتح الباب · Q يغيّر السلاح · M الخريطة')+'</div>'+
+    '<div class="buildtag">نسخة '+BUILD+'</div>'+
+    '<div class="mini keys">'+(COARSE?'العصاية تحت على الشمال تمشي · اسحب بإيدك يمين أو شمال في أي حتة على الشاشة وهو يلفّ · «تبديل السلاح» يغيّر السلاح · «عرض المتاهة» فوق بيوريك الخريطة بفلوس · ولما تشوف باب اضغط الرسالة وجاوب':'الأسهم أو W A S D تمشي · الماوس يوجّه · كليك يضرب · E يفتح الباب · Q يغيّر السلاح · M الخريطة')+'</div>'+
     (PACKWARN.length?'<div class="packwarn">'+PACKWARN[0]+'</div>':'')+
   '</div></div>';
 }
@@ -920,11 +1063,10 @@ function renderUI(){
 }
 
 /* ---------------- input ---------------- */
-var TOUCH={idR:null,startX:0,startT:0};
 function clearInput(){
   TURN.dir=0; TURN.id=null; TURN.t=0;
   STICK.steer=false; STICK.id=null; STICK.tx=0; STICK.ty=0;
-  TOUCH.idR=null; TOUCH.startX=0; TOUCH.startT=0;
+  LOOK.id=null;
   for(var k in KEY) KEY[k]=false;
   var b=document.querySelectorAll('.turnbtn.down');
   for(var i=0;i<b.length;i++) b[i].classList.remove('down');
@@ -966,26 +1108,29 @@ function bindInput(){
   });
   window.addEventListener('pointerdown', function(e){
     if(e.pointerType!=='touch') return;
-    var t=e.target;
-    if(t && t.closest && t.closest('button')) return;
     if(VIEW!=='play'||PAUSED) return;
-    if(t && t.closest && t.closest('.stick')){ STICK.steer=true; STICK.id=e.pointerId; stickTo(e); return; }
-    if(e.clientX>window.innerWidth*0.45){
-      TOUCH.idR=e.pointerId; TOUCH.startX=e.clientX; TOUCH.startT=performance.now();
-    }
+    var t=e.target;
+    if(t && t.closest && t.closest('.stick')){ stickStart(e); return; }
+    if(t && t.closest && t.closest('#ui')) return;      /* a control keeps its own touch */
+    LOOK.id=e.pointerId; LOOK.x=e.clientX; LOOK.t=performance.now(); LOOK.moved=0;
   }, {passive:true});
   window.addEventListener('pointermove', function(e){
     if(e.pointerType!=='touch') return;
-    if(STICK.steer && e.pointerId===STICK.id){ stickTo(e); }
+    if(STICK.steer && e.pointerId===STICK.id){ stickTo(e); return; }
+    if(LOOK.id===e.pointerId){
+      var d=e.clientX-LOOK.x; LOOK.x=e.clientX;
+      LOOK.moved+=Math.abs(d);
+      if(!PAUSED && VIEW==='play') P.a+=d*LOOK_K;
+    }
   }, {passive:true});
   window.addEventListener('pointerup', function(e){
     if(STICK.steer && e.pointerId===STICK.id){
       STICK.steer=false; STICK.id=null; STICK.tx=0; STICK.ty=0;
       return;
     }
-    if(e.pointerId===TOUCH.idR){
-      TOUCH.idR=null;
-      if(performance.now()-TOUCH.startT<280 && Math.abs(e.clientX-TOUCH.startX)<16) interact();
+    if(LOOK.id===e.pointerId){
+      LOOK.id=null;
+      if(performance.now()-LOOK.t<280 && LOOK.moved<14) interact();
     }
   });
   function turnStart(e){
@@ -1097,6 +1242,7 @@ function boot(){
       if(k==='gun'){ artPistol(c); artFist(c,18); } else if(k==='blade'){ artKnife(c,12); artFist(c,12); } else artFist(c,0);
       return ART.cv.toDataURL(); },
     map:function(){ MAPOPEN=false; PAUSED=false; openMap(); }, closeMap:closeMap, mapOpen:function(){ return MAPOPEN; }, mapPrice:function(){ return MAP_PRICE; },
+    grid:function(){ return {map:MAP,w:MW,h:MH}; }, build:function(){ return BUILD; },
     pose:function(w2,k){ S.cur=w2; FROZEN=k; drawScene(); }, free:freeAt, isWall:isWall, los:los, draw:drawScene, renderUI:renderUI, facing:function(){return facingDoor();}
   };
 }
@@ -1179,12 +1325,12 @@ function buy(kind){
    blitted with smoothing off, so the hand and the weapons carry the same chunky pixels as
    the walls behind them instead of sitting on top as smooth vector shapes. */
 var ART={w:64,h:72,cv:null,cx:null};
-var AP={ink:'#0B0E13',
-  skin:'#E9B98B', skinL:'#F8D9B4', skinD:'#C2885A', skinX:'#8E5A33',
-  slv:'#3F5C7A', slvL:'#5A7B9E', slvD:'#2A3E53',
-  stl:'#AEBBCB', stlL:'#EAF1F8', stlD:'#78849A', stlX:'#3E4757',
-  wd:'#8A6534', wdL:'#B08248', wdD:'#5B4120',
-  gold:'#F2C14E', goldD:'#B98A24', white:'#FFFFFF', red:'#E4572E', redD:'#A8381E'};
+var AP={ink:'#090B0F',
+  skin:'#CE9367', skinL:'#E8B98C', skinD:'#96603A', skinX:'#6B4022',
+  slv:'#2F4257', slvL:'#435C77', slvD:'#1E2C3C',
+  stl:'#767D8A', stlL:'#B6BECB', stlD:'#4A505C', stlX:'#2E333B',
+  wd:'#5B3A1E', wdL:'#7C5229', wdD:'#3E2714',
+  gold:'#D9A93F', goldD:'#9A6F14', white:'#F2F5F9', red:'#C1442B', redD:'#8A2C18'};
 function artCtx(){
   if(!ART.cv){
     ART.cv=document.createElement('canvas'); ART.cv.width=ART.w; ART.cv.height=ART.h;
@@ -1273,10 +1419,10 @@ function artPistol(c){
     var tp = r>20 ? (r-20)*0.35 : 0;
     x=42-Math.round(r*0.70)+Math.round(tp*0.5); w=9-Math.round(tp);
     apx(c,x-1,y,w+2,1,AP.ink);
-    apx(c,x,y,w,1,AP.stlD);
-    apx(c,x,y,2,1,AP.stl);
-    apx(c,x+2,y,1,1,AP.stlX);
-    apx(c,x+w-2,y,2,1,AP.stlX);
+    apx(c,x,y,w,1,AP.stl);
+    apx(c,x,y,2,1,AP.stlL);
+    apx(c,x+2,y,1,1,AP.stlD);
+    apx(c,x+w-2,y,2,1,AP.stlD);
   }
   /* serrations near the rear of the slide */
   for(r=0;r<3;r++) apx(c,44-r,23+r*2,3,1,AP.stlX);
