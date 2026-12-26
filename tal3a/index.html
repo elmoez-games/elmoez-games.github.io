@@ -291,7 +291,8 @@ var PACKS=[], PACK=null, PACKWARN=[];
 var SAVEKEY='climb:v2';
 var S={coins:0, tools:{shoes:0,spring:0}, stage:0, done:{}, missed:{}, best:{}, cleared:0, plays:0, ctrl:'buttons', ctrlSet:false};
 var G={p:null, cam:0, plats:[], rest:null, respawn:null, q:null, shop:false, paused:true, view:'start',
-       fx:[], shake:0, frame:0, clearedStage:false, t:0};
+       fx:[], shake:0, frame:0, clearedStage:false, t:0,
+       answered:{}, atSummit:false, summitRetry:null};
 var IN={left:false,right:false,jump:false,jumpEdge:false};
 
 function loadSave(){
@@ -500,6 +501,7 @@ function newPlayer(){ return {x:0,y:0,w:30,h:42,vx:0,vy:0,onGround:false,face:1,
 function startStage(i){
   G.stageIdx=i; buildStage(i);
   G.q=null; G.shop=false; G.rest=null; G.respawn=null; G.visited={}; G.fx=[]; G.clearedStage=false;
+  G.answered={}; G.atSummit=false; G.summitRetry=null;
   var p=G.p=newPlayer(), g=G.plats[0];
   p.x=V.x0+W0*0.38; p.y=g.y-p.h; p.onGround=true;
   G.cam=g.y-V.h+172;
@@ -514,8 +516,29 @@ function respawn(){
   toast('رجعت لآخر منصة راحة — فلوسك وأدواتك معاك');
   renderUI();
 }
+/* which questions of this stage are still unanswered. A stage is not finished
+   until this list is empty, so no route to the summit can skip them. */
+function stagePending(){
+  var list=stageIdeas(G.stageIdx), out=[];
+  for(var i=0;i<list.length;i++){
+    if(!list[i] || !list[i].q) continue;
+    if(!G.answered[G.stageIdx+'/'+i]) out.push(i);
+  }
+  return out;
+}
 function onLand(pl){
-  if(pl.summit){ if(!G.clearedStage) clearStage(); return; }
+  if(pl.summit){
+    var pend=stagePending();
+    if(pend.length){
+      /* he reached the top without answering everything: the summit asks what is
+         still owed, right here, and refuses to end the stage until it is answered */
+      G.atSummit=true;
+      ask(pend[0], (G.summitRetry===pend[0])?'twin':'q');
+      return;
+    }
+    if(!G.clearedStage) clearStage();
+    return;
+  }
   if(pl.rest!=null){
     G.respawn={x:pl.x+pl.w/2-G.p.w/2, y:pl.y-G.p.h};
     if(pl.hasIdea){
@@ -610,9 +633,12 @@ function answerQ(origIdx){
     g.gain=first?(g.mode==='twin'?base*2:base):0;
     S.coins+=g.gain;
     if(g.mode==='twin') S.done[tkey]=1; else S.done[key]=1;
+    G.answered[G.stageIdx+'/'+g.idea]=1;   /* this question is done for this run */
+    if(G.atSummit) G.summitRetry=null;
     delete S.missed[key]; saveGame(); sfx('ok'); coinFx(V.w/2, V.h*0.5, 14);
   } else {
     g.gain=0; sfx('no');
+    if(G.atSummit) G.summitRetry=g.idea;   /* the summit asks it again as a twin */
     if(g.mode==='twin'){
       var r=stageRegion(G.stageIdx);
       S.missed[key]={page:(g.q.study&&g.q.study.page)||r.pages||'', label:(idea&&idea.label)||'', why:(o.why||'')};
@@ -980,7 +1006,13 @@ function buy(k){
 }
 function contQ(){
   if(!G.q) return;
-  G.q=null; G.paused=false; renderUI();
+  G.q=null; G.paused=false;
+  if(G.atSummit){
+    var pend=stagePending();
+    if(pend.length){ ask(pend[0], (G.summitRetry===pend[0])?'twin':'q'); return; }
+    G.atSummit=false; clearStage(); return;
+  }
+  renderUI();
 }
 function nextStage(){
   var n=G.stageIdx+1;
