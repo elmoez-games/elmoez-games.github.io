@@ -246,7 +246,7 @@ var MAP=[
 "###################"
 ];
 var MW=MAP[0].length, MH=MAP.length;
-var DOORS=[], START={x:1.5,y:1.5}, EXIT={x:1.5,y:1.5}, START_A=0, BUILD='13';
+var DOORS=[], START={x:1.5,y:1.5}, EXIT={x:1.5,y:1.5}, START_A=0, BUILD='14';
 (function(){
   for(var y=0;y<MH;y++) for(var x=0;x<MW;x++){
     if(MAP[y][x]==='D') DOORS.push({x:x,y:y,id:DOORS.length});
@@ -407,9 +407,9 @@ function interact(){
 /* ---------------- renderer ---------------- */
 var cv=null, ctx=null, wcv=null, wctx=null, IW=320, IH=200, ZB=new Float32Array(512), SPR={};
 var PAL=[
-  {tint:[1.00,1.00,1.00]},
-  {tint:[1.04,1.00,0.94]},
-  {tint:[0.94,0.97,1.05]}
+  {tint:[1.00,1.00,1.00], sky0:'#3E6FB0', sky1:'#BBD4F2'},
+  {tint:[1.04,1.00,0.94], sky0:'#3E6FB0', sky1:'#C6DCF4'},
+  {tint:[0.94,0.97,1.05], sky0:'#35649F', sky1:'#B6D0EE'}
 ];
 /* the one palette the whole game is drawn from: cold stone, warm brick and wood,
    muted uniform blue, tanned skin, and a single ink outline everywhere */
@@ -638,18 +638,32 @@ function wallTexFor(mx,my){
   var band=my/MH;
   return band<0.40?SPR.tex[0]:(band<0.72?SPR.tex[1]:SPR.tex[2]);
 }
-function drawFlats(dx,dy,plx,ply,tint){
+function drawFlats(dx,dy,plx,ply,tint,sky){
   if(!FLAT||FLAT.width!==IW||FLAT.height!==IH) FLAT=ctx.createImageData(IW,IH);
-  var d=FLAT.data, fD=SPR.floorD, cD=SPR.ceilD, horizon=IH*0.5;
+  var d=FLAT.data, fD=SPR.floorD, horizon=IH*0.5;
+  /* the sky: deep blue overhead fading to a pale haze at the horizon, the same
+     gradient the maze had when the corridors were open to the sky */
+  function hex(c){ return [parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]; }
+  var s0=hex(sky.sky0), s1=hex(sky.sky1);
   for(var y=0;y<IH;y++){
     var dyv=y-horizon, row=y*IW*4;
     if(Math.abs(dyv)<0.75){
-      for(var x0=0;x0<IW;x0++){ d[row]=10; d[row+1]=12; d[row+2]=16; d[row+3]=255; row+=4; }
+      /* the seam at the horizon is haze, not a black line across the view */
+      var hr=(s1[0]*1.06)*tint[0], hg=(s1[1]*1.06)*tint[1], hb=(s1[2]*1.06)*tint[2];
+      for(var x0=0;x0<IW;x0++){ d[row]=Math.min(255,hr|0); d[row+1]=Math.min(255,hg|0); d[row+2]=Math.min(255,hb|0); d[row+3]=255; row+=4; }
+      continue;
+    }
+    if(dyv<0){
+      /* above the horizon there is no ceiling any more, only sky */
+      var t=Math.min(1,(-dyv)/horizon);
+      var e=Math.pow(t,0.85);
+      var sr=(s1[0]+(s0[0]-s1[0])*e)*tint[0], sg=(s1[1]+(s0[1]-s1[1])*e)*tint[1], sb=(s1[2]+(s0[2]-s1[2])*e)*tint[2];
+      for(var xs=0;xs<IW;xs++){ d[row]=sr|0; d[row+1]=sg|0; d[row+2]=sb|0; d[row+3]=255; row+=4; }
       continue;
     }
     var rowD=0.5*IH/Math.abs(dyv);
     var k=clamp(2.85/(1+rowD*0.50),0.24,1);
-    var src=(dyv>0)?fD:cD;
+    var src=fD;
     var stepX=rowD*plx*2/IW, stepY=rowD*ply*2/IW;
     var fx=P.x+rowD*(dx-plx), fy=P.y+rowD*(dy-ply);
     for(var x=0;x<IW;x++){
@@ -666,8 +680,8 @@ function drawScene(){
   var pal=PAL[zoneIdx()], tint=pal.tint;
   var dx=Math.cos(P.a), dy=Math.sin(P.a);
   var plx=-Math.sin(P.a)*0.66, ply=Math.cos(P.a)*0.66;
-  drawFlats(dx,dy,plx,ply,tint);
-  var horizon=IH*0.5, WH=1.0;
+  drawFlats(dx,dy,plx,ply,tint,pal);
+  var horizon=IH*0.5, WH=0.62;
   for(var x=0;x<IW;x++){
     var camX=2*x/IW-1;
     var rdx=dx+plx*camX, rdy=dy+ply*camX;
