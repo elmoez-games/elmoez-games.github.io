@@ -1934,6 +1934,7 @@ var HANDSPRITE={img:null,fx:0.20,fy:0.029,w:0.75};
    inside the knife and the pistol lands exactly where the bare hand lands, and
    the weapon keeps the proportions he drew. Nothing here redraws his line. */
 var WSPRITE={fx:0.20,fy:0.32976,w:0.75};
+var HANDOX=0.095;   /* how far right of centre the hand sits, as a share of width */
 var SPRIMGS={};
 var KNIFEP={pivot:[170,380],base:[108,212],tip:[47,4],rot:0.40};
 var GUNP={muzzle:[90,112]};
@@ -2019,7 +2020,11 @@ function drawWeapon(){
   if(w==='mg') kick=firing?-Math.round(5*Math.sin(Math.PI*p)):0;
   else if(w==='gun') kick=firing?-Math.round(4*Math.sin(Math.PI*p)):0;
   else kick=firing?-Math.round(6*Math.sin(Math.PI*p)):0;
-  var ox=Math.round(W*0.5-dw/2), oy=Math.round(H+2-dh+bob+kick*scale);
+  /* the hand sits a little right of centre, so the pistol he drew points up
+     the middle of the corridor: its muzzle lands on the same line the
+     machine gun's does. Every hand state moves together, so switching
+     weapons never shifts his hand sideways. */
+  var ox=Math.round(W*0.5-dw/2+W*HANDOX), oy=Math.round(H+2-dh+bob+kick*scale);
   /* where his knuckle line sits, in the art grid the sprite is seated on */
   var anch=[29,17];
   /* the machine gun is his drawing of it, held so only the barrel shows: the
