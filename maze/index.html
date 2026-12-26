@@ -294,19 +294,19 @@ function musicTick(now,dt){
 /* ---------------- the map: hand-built, fixed ---------------- */
 var MAP=[
 "###################",
-"#S........#.......#",
-"#.#.#####D#.#####D#",
-"#.#.#.#...#.#...#.#",
-"#.#.#.#.###D#.#.#.#",
-"#...#.#.....#.#.#.#",
-"#####.#########.#.#",
-"#......D..........#",
-"#.###.#####.#####.#",
-"#...#.#...#.......#",
-"###.#.#.#.#########",
-"#.#.#...#.....#...#",
-"#.#.#######.#.#.#.#",
-"#...........#....E#",
+"#S#.............#.#",
+"#.###.#####.###.#.#",
+"#...#.#....D#.#.#.#",
+"###.###.#####.#.#.#",
+"#.#.....#.....#...#",
+"#.#######.###.###.#",
+"#.#.....#.#.#D....#",
+"#.#.#D###.#.#######",
+"#...#.#...#.....#.#",
+"#.###.#.###.###.#.#",
+"#.#.#...#...#.#...#",
+"#.#.#####D###.###.#",
+"#.........#......E#",
 "###################"
 ];
 var MW=MAP[0].length, MH=MAP.length;
@@ -345,7 +345,7 @@ var WEP={
 /* the machine gun is drawn and wired but stays out of the bazar until Ahmed
    has seen its price; flip this and it goes live */
 var MG_ON=false;
-var AMMO_PRICE=30, AMMO_PACK=6, COIN_PER_ANSWER=100;
+var AMMO_PRICE=30, AMMO_PACK=6, COIN_PER_ANSWER=100, AMMO_PER_ANSWER=2;
 var MG_AMMO_PRICE=45, MG_AMMO_PACK=30;
 var MAP_PRICE=25;          /* every time he opens the map view */
 var FIRE={next:0, anim:-9999, w:'fist', flash:0};
@@ -402,12 +402,17 @@ function resetLevel(keepDoors){
   spawnGuards(); VIEW='play'; PAUSED=false; Q=null; SHOP=false; MAPOPEN=false; FIRE.next=0;
 }
 function spawnGuards(){
-  GS=[
-    {x:9.5,y:1.5,ang:0,path:[{x:9.5,y:1.5},{x:5.5,y:1.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
-    {x:17.5,y:7.5,ang:0,path:[{x:17.5,y:7.5},{x:13.5,y:7.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
-    {x:5.5,y:5.5,ang:0,path:[{x:5.5,y:5.5},{x:5.5,y:11.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
-    {x:9.5,y:11.5,ang:0,path:[{x:9.5,y:11.5},{x:13.5,y:11.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0}
-  ];
+  /* seven posts, all of them on the one route from the start to the exit, each
+     walking a straight stretch of corridor. None sits on a door, so every one of
+     them has to be got past before the next question. */
+  var posts=[[[8,3],[10,3]],[[12,1],[15,1]],[[15,2],[15,5]],[[12,5],[9,5]],
+             [[9,6],[9,9]],[[2,13],[7,13]],[[12,9],[15,9]]];
+  GS=posts.map(function(pp){
+    var a=pp[0], b=pp[1];
+    return {x:a[0]+0.5,y:a[1]+0.5,ang:0,
+            path:[{x:a[0]+0.5,y:a[1]+0.5},{x:b[0]+0.5,y:b[1]+0.5}],i:1,
+            mode:'patrol',hp:3,down:false,hitAt:0};
+  });
 }
 function toast(t){ MSG={t:t,until:performance.now()+2600}; renderUI(); }
 
@@ -442,6 +447,7 @@ function answerQ(origIdx){
   if(o.ok){
     S.opened[Q.door.id]=1; S.doorsOpened++;
     S.coins+=COIN_PER_ANSWER;
+    S.ammo+=AMMO_PER_ANSWER;      /* the questions are what feed the gun */
     S.alarm=Math.max(0,S.alarm-10);
     var near=nearestGuard();
     if(near){ near.down=true; S.kills++; Q.freeKill=true; }
