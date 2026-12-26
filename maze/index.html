@@ -113,14 +113,7 @@ f{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI"
   border-radius:12px;box-shadow:3px 3px 0 var(--ink)}
 .buy.off{background:var(--paper2);color:#7a6f63;box-shadow:none}
 
-/* ---------- turn buttons, weapon panel, door banner ---------- */
-.turnpad{position:absolute;left:12px;bottom:calc(30vh + 92px + env(safe-area-inset-bottom));
-  display:flex;gap:12px;direction:ltr}
-.turnbtn{width:76px;height:76px;border-radius:50%;background:rgba(244,236,221,.94);border:3.5px solid #0B0E13;
-  display:grid;place-items:center;box-shadow:4px 4px 0 #0B0E13;touch-action:none;user-select:none;
-  -webkit-touch-callout:none;transition:background .06s,transform .06s}
-.turnbtn svg{width:30px;height:30px}
-.turnbtn:active,.turnbtn.down{background:var(--gold);transform:translate(2px,2px);box-shadow:2px 2px 0 #0B0E13}
+/* ---------- weapon panel, door banner ---------- */
 .wpanel{position:absolute;left:12px;top:calc(56px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:5px;
   background:rgba(14,17,22,.55);border:2.5px solid rgba(244,236,221,.32);border-radius:12px;padding:6px 7px}
 .wstrip{display:flex;gap:5px}
@@ -140,7 +133,6 @@ f{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI"
 @keyframes dbob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-7px)}}
 .itico{display:inline-grid;place-items:center;width:30px;height:26px;margin-left:8px;border-radius:7px;
   background:var(--paper2);border:2px solid var(--ink);vertical-align:-6px}
-.desk .turnpad{display:none}
 .desk .firebtn{display:none}
 .desk .rightpad{gap:9px}
 
@@ -253,7 +245,7 @@ var MAP=[
 "#############################"
 ];
 var MW=MAP[0].length, MH=MAP.length;
-var DOORS=[], START={x:1.5,y:1.5}, EXIT={x:1.5,y:1.5}, START_A=0, BUILD='9';
+var DOORS=[], START={x:1.5,y:1.5}, EXIT={x:1.5,y:1.5}, START_A=0, BUILD='10';
 (function(){
   for(var y=0;y<MH;y++) for(var x=0;x<MW;x++){
     if(MAP[y][x]==='D') DOORS.push({x:x,y:y,id:DOORS.length});
@@ -289,7 +281,6 @@ var MAP_PRICE=25;          /* every time he opens the map view */
 var FIRE={next:0, anim:-9999, w:'fist', flash:0};
 var FROZEN=null;   /* test hook: pin a weapon-animation frame for stills */
 var COARSE=(function(){ try{ return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window); }catch(e){ return false; } })();
-var TURN={dir:0,id:null,t:0};
 var STICK={x:0.20, y:0.70, id:null, steer:false, kx:0, ky:0, tx:0, ty:0, ox:0, oy:0, LIM:28, DZ:5};
 var LOOK={id:null,x:0,t:0,moved:0}, LOOK_K=0.0075;   /* a slide anywhere turns him */
 var KNODE=null, KNLAST={x:-999,y:-999};
@@ -770,10 +761,8 @@ function updatePlayer(dt){
   var nx=P.x+mx*sp, ny=P.y+my*sp;
   if(freeAt(nx,P.y)) P.x=nx;
   if(freeAt(P.x,ny)) P.y=ny;
-  var turn=0;
-  if(TURN.dir){ TURN.t+=dt; turn+=TURN.dir; } else { TURN.t=0; }
-  var ramp=TURN.dir?Math.min(1,0.5+TURN.t*2.4):1;
-  P.a+=turn*2.6*ramp*dt;
+  /* turning is only the slide on the world now; the stick's sideways push
+     is added to s above and only ever strafes */
   if(Math.hypot(P.x-EXIT.x,P.y-EXIT.y)<0.75) win();
 }
 function updateGuards(dt){
@@ -952,10 +941,7 @@ function hudHTML(){
       '<button class="firebtn" data-act="fire">اضرب</button>'+
       '<button class="buybtn" data-act="shop">بازار · '+pgv(S.coins)+'</button>'+
     '</div>'+
-    '<div class="turnpad">'+
-      '<button class="turnbtn" data-act="turnl" aria-label="لف لليسار"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M15 4L6 12l9 8z" fill="#0E1116"/></svg></button>'+
-      '<button class="turnbtn" data-act="turnr" aria-label="لف لليمين"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M9 4l9 8-9 8z" fill="#0E1116"/></svg></button>'+
-    '</div>';
+    '';
 }
 function qHTML(){
   if(!Q) return '';
@@ -1064,12 +1050,9 @@ function renderUI(){
 
 /* ---------------- input ---------------- */
 function clearInput(){
-  TURN.dir=0; TURN.id=null; TURN.t=0;
   STICK.steer=false; STICK.id=null; STICK.tx=0; STICK.ty=0;
   LOOK.id=null;
   for(var k in KEY) KEY[k]=false;
-  var b=document.querySelectorAll('.turnbtn.down');
-  for(var i=0;i<b.length;i++) b[i].classList.remove('down');
 }
 function bindInput(){
   window.addEventListener('keydown', function(e){
@@ -1133,25 +1116,6 @@ function bindInput(){
       if(performance.now()-LOOK.t<280 && LOOK.moved<14) interact();
     }
   });
-  function turnStart(e){
-    var t=e.target && e.target.closest ? e.target.closest('.turnbtn') : null;
-    if(!t) return;
-    if(VIEW!=='play'||PAUSED) return;
-    e.preventDefault();
-    TURN.dir=(t.getAttribute('data-act')==='turnl')?-1:1; TURN.id=e.pointerId; TURN.t=0;
-    t.classList.add('down');
-    try{ t.setPointerCapture(e.pointerId); }catch(err){}
-  }
-  function turnEnd(e){
-    if(TURN.id!==null && e.pointerId===TURN.id){
-      TURN.dir=0; TURN.id=null; TURN.t=0;
-      var b=document.querySelectorAll('.turnbtn.down');
-      for(var i=0;i<b.length;i++) b[i].classList.remove('down');
-    }
-  }
-  window.addEventListener('pointerdown', turnStart);
-  window.addEventListener('pointerup', turnEnd);
-  window.addEventListener('pointercancel', turnEnd);
   window.addEventListener('pointercancel', clearInput);
   window.addEventListener('blur', clearInput);
   document.addEventListener('visibilitychange', function(){ if(document.hidden) clearInput(); });
