@@ -188,6 +188,8 @@ f{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI"
 .lessonpick{max-height:min(44dvh,330px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 2px 4px}
 .veil>.start{margin:auto}
 .hq{font-size:11px;font-weight:700;background:var(--paper);border:2.5px solid var(--ink);border-radius:999px;padding:1px 7px;color:var(--ink);white-space:nowrap}
+.hlockhint{position:absolute;top:46px;right:8px;font-size:10px;font-weight:700;color:#F4ECDD;
+  background:rgba(14,17,22,.55);border-radius:8px;padding:2px 7px;pointer-events:none;white-space:nowrap}
 
 </style>
 </head>
@@ -325,7 +327,7 @@ var MAP=[
 "###################"
 ];
 var MW=MAP[0].length, MH=MAP.length;
-var DOORS=[], START={x:1.5,y:1.5}, EXIT={x:1.5,y:1.5}, START_A=0, BUILD='16';
+var DOORS=[], START={x:1.5,y:1.5}, EXIT={x:1.5,y:1.5}, START_A=0, BUILD='17';
 (function(){
   for(var y=0;y<MH;y++) for(var x=0;x<MW;x++){
     if(MAP[y][x]==='D') DOORS.push({x:x,y:y,id:DOORS.length});
@@ -1195,6 +1197,7 @@ function hudHTML(){
     '<div class="hq">أسئلة '+pgv((function(){var n=0;for(var k in S.dprog) if(S.dprog[k]) n+=S.dprog[k]; return n;})()+' / '+packQuestions().length)+'</div>'+
     '<div class="halarm"><i style="width:'+Math.round(S.alarm)+'%"></i><span>إنذار</span></div>'+
     '<button class="hicon" data-act="snd" aria-label="الصوت">'+sndIcon()+'</button>'+
+    (document.pointerLockElement?'<div class="hlockhint">Esc يرجّع الماوس · B بازار · M خريطة</div>':'')+
     '</div>'+
     weaponPanel()+
     mapButton()+
@@ -1235,7 +1238,7 @@ function qHTML(){
   return '<div class="veil"><div class="qcard'+(Q.revealed?' revealed':'')+'">'+
     '<div class="qhead"><span class="qtag">'+(function(){var d=doorDone(Q.door.id), n=doorPool(Q.door.id).length; return 'سؤال '+pgv(Math.min(d+1,n))+' من '+pgv(n)+' في الباب ده';})()+'</span><span class="qcastle">'+esc(Q.item.region||'')+'</span></div>'+
     '<div class="stem">'+rich(Q.q.stem)+'</div>'+opts+fb+
-    (Q.revealed?'':'<div class="qtip">الباب بيفتح لما كل أسئلته تتجاوب · الغلط بيعلّي الإنذار</div>')+
+    (Q.revealed?'':'<div class="qtip">الباب بيفتح لما كل أسئلته تتجاوب · الغلط بيعلّي الإنذار · الأرقام ١-٤ تجاوب</div>')+
   '</div></div>';
 }
 function shopHTML(){
@@ -1297,7 +1300,7 @@ function startHTML(){
       }).join('')+'</div>':'')+
     '<button class="big" data-act="play">ابدأ الهروب</button>'+
     '<div class="buildtag">نسخة '+BUILD+'</div>'+
-    '<div class="mini keys">'+(COARSE?'العصاية تحت على الشمال تمشي · اسحب بإيدك يمين أو شمال في أي حتة على الشاشة وهو يلفّ · «تبديل السلاح» يغيّر السلاح · «عرض المتاهة» فوق بيوريك الخريطة بفلوس · ولما تشوف باب اضغط الرسالة وجاوب':'الأسهم أو W A S D تمشي · الماوس يوجّه · كليك يضرب · E يفتح الباب · Q يغيّر السلاح · M الخريطة')+'</div>'+
+    '<div class="mini keys">'+(COARSE?'العصاية تحت على الشمال تمشي · اسحب بإيدك يمين أو شمال في أي حتة على الشاشة وهو يلفّ · «تبديل السلاح» يغيّر السلاح · «عرض المتاهة» فوق بيوريك الخريطة بفلوس · ولما تشوف باب اضغط الرسالة وجاوب':'الأسهم أو W A S D تمشي · كليك على الشاشة ياخد الماوس ويوجّه · كليك يضرب · E يفتح الباب · Q يغيّر السلاح · B البازار · M الخريطة · الأرقام ١-٤ تجاوب · Esc يرجّع الماوس')+'</div>'+
     (PACKWARN.length?'<div class="packwarn">'+PACKWARN[0]+'</div>':'')+
   '</div></div>';
 }
@@ -1312,7 +1315,18 @@ function winHTML(){
     '<button class="big" data-act="again">العب تاني</button>'+
   '</div></div>';
 }
+/* a panel is anything that needs the cursor: the bazar, a question, the map, the
+   sound menu, or any screen that is not the maze itself. */
+function anyPanel(){ return !!(Q||SHOP||MAPOPEN||SNDOPEN||VIEW!=='play'||PAUSED); }
+/* the mouse is locked only while he is walking the maze. The moment a panel opens
+   the cursor has to come back, or every click fires the gun and the buttons
+   underneath can never be pressed. */
+function syncLock(){
+  try{ if(anyPanel() && document.pointerLockElement) document.exitPointerLock(); }catch(e){}
+}
+
 function renderUI(){
+  syncLock();
   var u=$('ui'); if(!u) return;
   var h='';
   if(VIEW==='start') h=startHTML();
@@ -1334,6 +1348,19 @@ function clearInput(){
 }
 function bindInput(){
   window.addEventListener('keydown', function(e){
+    var kk0=(e.key||'').toLowerCase();
+    /* a question owns the keyboard while it is open: 1-4 or the Arabic digits
+       pick an answer, Enter goes on. Nothing here can fire the gun. */
+    if(Q){
+      if(kk0==='escape'){ closeQuestion(); return; }
+      if(!Q.revealed){
+        var digit=({'1':0,'2':1,'3':2,'4':3,'\u0661':0,'\u0662':1,'\u0663':2,'\u0664':3})[e.key];
+        if(digit!=null){ var oi=Q.order[digit]; if(oi!=null){ answerQ(oi); e.preventDefault(); } }
+        return;
+      }
+      if(e.key==='Enter'||e.key===' '){ closeQuestion(); e.preventDefault(); }
+      return;
+    }
     if(VIEW==='play') musicStart();
     var k=(e.key||'').toLowerCase();
     if(k==='w'||e.key==='ArrowUp') KEY.w=true;
@@ -1346,7 +1373,12 @@ function bindInput(){
     if(k==='f'){ fire(); e.preventDefault(); }
     if(k==='q'){ cycleWeapon(); }
     if(k==='m'){ if(MAPOPEN) closeMap(); else openMap(); }
-    if(e.key==='Escape'&&MAPOPEN){ closeMap(); return; }
+    if(k==='b'){ if(SHOP){ SHOP=false; PAUSED=false; } else if(VIEW==='play'){ SHOP=true; PAUSED=true; } renderUI(); }
+    if(e.key==='Escape'){
+      if(MAPOPEN){ closeMap(); return; }
+      if(SNDOPEN){ SNDOPEN=false; PAUSED=false; renderUI(); return; }
+      try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(err){}
+    }
     if(e.key==='Escape'&&Q){ closeQuestion(); }
     if(e.key==='Escape'&&SNDOPEN){ SNDOPEN=false; PAUSED=false; renderUI(); }
   });
@@ -1377,6 +1409,7 @@ function bindInput(){
   el.addEventListener('pointerdown', function(e){
     if(e.pointerType==='touch') return;
     if(e.button===2) return;                 /* right click is the weapon change */
+    if(anyPanel()) return;                   /* a panel keeps its clicks: no lock, no shot */
     if(document.pointerLockElement===el){ fire(); return; }
     try{ el.requestPointerLock && el.requestPointerLock(); }catch(err){}
   });
@@ -1415,6 +1448,8 @@ function bindInput(){
   window.addEventListener('blur', clearInput);
   document.addEventListener('visibilitychange', function(){ if(document.hidden) clearInput(); });
   window.addEventListener('resize', function(){ resize(); });
+  /* the mouse coming back or being taken changes what the screen says */
+  document.addEventListener('pointerlockchange', function(){ try{ renderUI(); }catch(e){} });
   var u=$('ui');
   u.addEventListener('pointerdown', function(e){
     var fb=e.target.closest?e.target.closest('[data-act="fire"]'):null;
