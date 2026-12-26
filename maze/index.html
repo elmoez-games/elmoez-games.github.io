@@ -103,13 +103,14 @@ f{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI"
   border-radius:999px;padding:5px 12px;box-shadow:2px 2px 0 #0B0E13;white-space:nowrap}
 .buybtn{font-size:12.5px;font-weight:700;background:rgba(244,236,221,.92);color:var(--ink);border:2.5px solid #0B0E13;
   border-radius:999px;padding:4px 10px}
+.wpanel .buybtn{width:100%;padding:5px 10px;box-shadow:2px 2px 0 #0B0E13}
 .openbtn{bottom:calc(132px + env(safe-area-inset-bottom))}
-.item{border:3px solid var(--ink);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:#fff;box-shadow:3px 3px 0 var(--ink)}
+.item{border:3px solid var(--ink);border-radius:14px;padding:7px 11px;margin-bottom:8px;background:#fff;box-shadow:3px 3px 0 var(--ink)}
 .item.owned{background:#EAF6E6}
-.it{font-size:17px;font-weight:700}
-.idesc{font-size:13.5px;color:#3a3038;margin:3px 0 8px;line-height:1.5}
+.it{font-size:16px;font-weight:700}
+.idesc{font-size:12.5px;color:#3a3038;margin:2px 0 6px;line-height:1.45}
 .iown{font-size:13px;font-weight:700;color:var(--teal)}
-.buy{width:100%;padding:9px;font-size:16px;font-weight:700;background:var(--gold);border:3px solid var(--ink);
+.buy{width:100%;padding:7px;font-size:15.5px;font-weight:700;background:var(--gold);border:3px solid var(--ink);
   border-radius:12px;box-shadow:3px 3px 0 var(--ink)}
 .buy.off{background:var(--paper2);color:#7a6f63;box-shadow:none}
 
@@ -223,30 +224,24 @@ function sfx(k){
 
 /* ---------------- the map: hand-built, fixed ---------------- */
 var MAP=[
-"#############################",
-"#S#.#.................#.....#",
-"#.#.#.#.##.##.#######.#.#.###",
-"#.#...#.....#...#...#.......#",
-"#.#####D###.#.#.#.#.#.#.###.#",
-"#...#...#.#.....#...#.#.#...#",
-"###.#.###.#######.###.###.#.#",
-"#.#.#.#...#.....#...#.....#.#",
-"#.#.#.#.###.###D#.#.#######.#",
-"#.#...#.....#.#...#.......#.#",
-"#.#####.#####.#######.###.#.#",
-"#.....#.....#..D....#...#.#.#",
-"#.#.#.#####.#.#####.###.###.#",
-"#.#.#.....#...#...#...#.#...#",
-"#.#.###.#######.#####.#.#.###",
-"#.#...#.#...........#.#.#D#.#",
-"#.###.###.#########.#.#.#.#.#",
-"#...#...#.........#.#.#...#.#",
-"###.###.#########.#.#.#####.#",
-"#.....#...........#........E#",
-"#############################"
+"###################",
+"#S........#.......#",
+"#.#.#####D#.#####D#",
+"#.#.#.#...#.#...#.#",
+"#.#.#.#.###D#.#.#.#",
+"#...#.#.....#.#.#.#",
+"#####.#########.#.#",
+"#......D..........#",
+"#.###.#####.#####.#",
+"#...#.#...#.......#",
+"###.#.#.#.#########",
+"#.#.#...#.....#...#",
+"#.#.#######.#.#.#.#",
+"#...........#....E#",
+"###################"
 ];
 var MW=MAP[0].length, MH=MAP.length;
-var DOORS=[], START={x:1.5,y:1.5}, EXIT={x:1.5,y:1.5}, START_A=0, BUILD='11';
+var DOORS=[], START={x:1.5,y:1.5}, EXIT={x:1.5,y:1.5}, START_A=0, BUILD='12';
 (function(){
   for(var y=0;y<MH;y++) for(var x=0;x<MW;x++){
     if(MAP[y][x]==='D') DOORS.push({x:x,y:y,id:DOORS.length});
@@ -275,11 +270,17 @@ function doorAt(x,y){ for(var i=0;i<DOORS.length;i++) if(DOORS[i].x===x&&DOORS[i
 var WEP={
   fist:{name:'إيدك',   dmg:1, range:1.3, rate:420, melee:true,  price:0},
   blade:{name:'السكين', dmg:2, range:1.8, rate:480, melee:true,  price:80},
-  gun:{name:'المسدس',  dmg:3, range:9.0, rate:560, melee:false, price:140}
+  gun:{name:'المسدس',  dmg:3, range:9.0, rate:560, melee:false, price:140, ammo:'ammo'},
+  mg: {name:'الرشاش',  dmg:1, range:9.0, rate:130, melee:false, price:260, ammo:'ammoMg', auto:true}
 };
+/* the machine gun is drawn and wired but stays out of the bazar until Ahmed
+   has seen its price; flip this and it goes live */
+var MG_ON=false;
 var AMMO_PRICE=30, AMMO_PACK=6, COIN_PER_ANSWER=100;
+var MG_AMMO_PRICE=45, MG_AMMO_PACK=30;
 var MAP_PRICE=25;          /* every time he opens the map view */
 var FIRE={next:0, anim:-9999, w:'fist', flash:0};
+var HOLD=false;   /* the fire button is down, so an automatic weapon keeps going */
 var FROZEN=null;   /* test hook: pin a weapon-animation frame for stills */
 var COARSE=(function(){ try{ return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window); }catch(e){ return false; } })();
 var STICK={x:0.20, y:0.70, id:null, steer:false, kx:0, ky:0, tx:0, ty:0, ox:0, oy:0, LIM:28, DZ:5};
@@ -306,18 +307,18 @@ function syncKnob(){
 
 /* ---------------- state ---------------- */
 var S={opened:{}, health:3, alarm:0, wrongs:0, catches:0, t0:0, doorsOpened:0,
-  coins:0, weapons:{fist:1,blade:0,gun:0}, cur:'fist', ammo:0, kills:0};
+  coins:0, weapons:{fist:1,blade:0,gun:0,mg:0}, cur:'fist', ammo:0, ammoMg:0, kills:0};
 var P={x:START.x,y:START.y,a:0,vx:0,vy:0};
 var GS=[], MSG={t:'',until:0}, VIEW='start', PAUSED=true, Q=null, FRAME=0, T0=0;
 var KEY={}, SHOP=false;
 var SAVEKEY='maze:v1';
 
 function saveGame(){ try{ localStorage.setItem(SAVEKEY, JSON.stringify({opened:S.opened,doorsOpened:S.doorsOpened,
-  coins:S.coins,weapons:S.weapons,cur:S.cur,ammo:S.ammo,kills:S.kills})); }catch(e){} }
+  coins:S.coins,weapons:S.weapons,cur:S.cur,ammo:S.ammo,ammoMg:S.ammoMg,kills:S.kills})); }catch(e){} }
 function loadSave(){
   try{ var d=JSON.parse(localStorage.getItem(SAVEKEY)||'null');
     if(d&&d.opened){ S.opened=d.opened; S.doorsOpened=d.doorsOpened||0; }
-    if(d&&d.weapons){ S.coins=d.coins||0; S.weapons=d.weapons; S.cur=d.cur||'fist'; S.ammo=d.ammo||0; S.kills=d.kills||0; }
+    if(d&&d.weapons){ S.coins=d.coins||0; S.weapons=d.weapons; S.cur=d.cur||'fist'; S.ammo=d.ammo||0; S.ammoMg=d.ammoMg||0; S.kills=d.kills||0; }
   }catch(e){}
 }
 function resetLevel(keepDoors){
@@ -328,11 +329,10 @@ function resetLevel(keepDoors){
 }
 function spawnGuards(){
   GS=[
-    {x:5.5,y:5.5,ang:0,path:[{x:5.5,y:5.5},{x:5.5,y:9.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
-    {x:14.5,y:1.5,ang:0,path:[{x:14.5,y:1.5},{x:21.5,y:1.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
-    {x:27.5,y:6.5,ang:0,path:[{x:27.5,y:6.5},{x:27.5,y:13.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
-    {x:23.5,y:11.5,ang:0,path:[{x:23.5,y:11.5},{x:23.5,y:15.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
-    {x:11.5,y:7.5,ang:0,path:[{x:11.5,y:7.5},{x:15.5,y:7.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0}
+    {x:9.5,y:1.5,ang:0,path:[{x:9.5,y:1.5},{x:5.5,y:1.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
+    {x:17.5,y:7.5,ang:0,path:[{x:17.5,y:7.5},{x:13.5,y:7.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
+    {x:5.5,y:5.5,ang:0,path:[{x:5.5,y:5.5},{x:5.5,y:11.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0},
+    {x:9.5,y:11.5,ang:0,path:[{x:9.5,y:11.5},{x:13.5,y:11.5}],i:1,mode:'patrol',hp:3,down:false,hitAt:0}
   ];
 }
 function toast(t){ MSG={t:t,until:performance.now()+2600}; renderUI(); }
@@ -607,7 +607,6 @@ function makeSprites(){
   }
   SPR.guard   = soldier({coat:C.uni, coatL:C.uniL, coatD:C.uniD, helm:C.helm, helmL:C.helmL, helmD:C.helmD, step:0});
   SPR.guardB  = soldier({coat:C.uni, coatL:C.uniL, coatD:C.uniD, helm:C.helm, helmL:C.helmL, helmD:C.helmD, step:1});
-  SPR.guardHot= soldier({coat:'#7A2F26', coatL:'#9C4436', coatD:'#521E18', helm:C.helmD, helmL:C.helm, helmD:'#1A1E24', step:0});
   /* down: a slumped heap on the floor */
   SPR.guardDead=art(26,44,function(c){
     part(c,4,34,18,8,C.uniD);
@@ -701,7 +700,7 @@ function drawScene(){
   var wobble=(Math.floor(performance.now()/230)%2)?1:0;
   var list=GS.map(function(g){
     if(g.down) return {x:g.x,y:g.y,img:SPR.guardDead,scale:0.95};
-    var img=g.mode==='chase'?SPR.guardHot:(wobble?SPR.guardB:SPR.guard);
+    var img=wobble?SPR.guardB:SPR.guard;   /* same colours at every distance */
     return {x:g.x,y:g.y,img:img,scale:0.95};
   });
   list.push({x:EXIT.x,y:EXIT.y,img:SPR.exit,scale:0.75});
@@ -710,19 +709,32 @@ function drawScene(){
     var tx=invDet*(dy*sx2-dx*sy2);
     var ty=invDet*(-ply*sx2+plx*sy2);
     if(ty<=0.2) return;
-    var screenX=Math.round((IW/2)*(1+tx/ty));
+    /* fractional position and size, so his apparent size changes smoothly as he
+       walks rather than in whole-pixel steps; the wall depth buffer still cuts
+       him off column by column at a corner */
+    var screenX=(IW/2)*(1+tx/ty);
     var h=Math.abs(IH/ty)*sp.scale*0.62;
     var w=h*0.62;
     var top=(IH*0.5)+Math.abs(IH/ty)*0.5-h;
-    var x0=Math.round(screenX-w/2);
-    var sw=sp.img.width;
-    for(var c=0;c<Math.round(w);c++){
-      var col=x0+c;
-      if(col<0||col>=IW) continue;
-      if(ZB[col]<=ty) continue;
-      var srcX=Math.floor(c/w*sw);
-      ctx.drawImage(sp.img, srcX,0,1,sp.img.height, col, top, 1, h);
+    var x0=screenX-w/2;
+    var c0=Math.max(0,Math.floor(x0)), c1=Math.min(IW-1,Math.ceil(x0+w));
+    var runs=[], rs=-1;
+    for(var c=c0;c<=c1;c++){
+      var vis=ZB[c]>ty;
+      if(vis && rs<0) rs=c;
+      if((!vis || c===c1) && rs>=0){ runs.push([rs, vis?c:c-1]); rs=-1; }
     }
+    /* up close the sprite is big enough for crisp pixels; far away it is only a
+       few pixels wide, so it is scaled smoothly instead of snapping */
+    ctx.imageSmoothingEnabled=(h<96);
+    for(var q=0;q<runs.length;q++){
+      var ca=runs[q][0], cb=runs[q][1];
+      if(cb<ca) continue;
+      ctx.save(); ctx.beginPath(); ctx.rect(ca,0,cb-ca+1,IH); ctx.clip();
+      ctx.drawImage(sp.img, x0, top, w, h);
+      ctx.restore();
+    }
+    ctx.imageSmoothingEnabled=false;
   });
   drawWeapon();
 }
@@ -766,15 +778,22 @@ function updatePlayer(dt){
      is added to s above and only ever strafes */
   if(Math.hypot(P.x-EXIT.x,P.y-EXIT.y)<0.75) win();
 }
+/* The guards move in world units per second, and that speed is tied to the
+   size of the maze itself: a bigger maze gives longer corridors, so a guard
+   has to be quicker there to cross one in the same number of seconds, and a
+   smaller maze slows him down by the same rule. */
+var MSPAN=Math.max(MW,MH);
+var GUARD_SPAN_REF=21;             /* the maze size the speeds were tuned on */
+function guardSpeed(chase){ return (chase?0.070:0.038)*MSPAN; }
 function updateGuards(dt){
   if(window.__freezeGuards) return;
-  var range=5+S.alarm/100*4.5;
+  var range=Math.max(3.4,MSPAN*0.19)+S.alarm/100*4.5;
   for(var i=0;i<GS.length;i++){
     var g=GS[i];
     if(g.down) continue;
     var d=Math.hypot(P.x-g.x,P.y-g.y);
     var see=(d<range && los(g.x,g.y,P.x,P.y));
-    var chase=see && (S.alarm>12 || d<3.2);
+    var chase=see && (S.alarm>12 || d<Math.max(2.2,MSPAN*0.13));
     g.mode=chase?'chase':'patrol';
     var tx,ty;
     if(chase){ tx=P.x; ty=P.y; }
@@ -783,7 +802,7 @@ function updateGuards(dt){
       if(Math.hypot(tx-g.x,ty-g.y)<0.18){ g.i=(g.i+1)%g.path.length; }
     }
     var vx=tx-g.x, vy=ty-g.y, l=Math.hypot(vx,vy)||1;
-    var sp=(chase?(1.5+S.alarm/100*1.3):1.0)*dt;
+    var sp=guardSpeed(chase)*(1+(chase?S.alarm/100*0.5:0))*dt;
     var nx=g.x+vx/l*sp, ny=g.y+vy/l*sp;
     if(freeAt(nx,g.y)) g.x=nx;
     if(freeAt(g.x,ny)) g.y=ny;
@@ -827,19 +846,24 @@ function sndIcon(){ return MUTE
 var WEPICON={
   fist:'<svg viewBox="0 0 24 24" width="21" height="21"><path d="M4 11h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#E9BB8E" stroke="#0E1116" stroke-width="2"/><path d="M5 11V8.4a1.7 1.7 0 0 1 3.4 0V11M8.4 11V7.6a1.7 1.7 0 0 1 3.4 0V11M11.8 11V8.2a1.7 1.7 0 0 1 3.4 0V11" fill="#E9BB8E" stroke="#0E1116" stroke-width="1.9"/><path d="M15.4 11V9.6a1.6 1.6 0 0 1 3.2 0V11" fill="#E9BB8E" stroke="#0E1116" stroke-width="1.9"/></svg>',
   blade:'<svg viewBox="0 0 24 24" width="21" height="21"><path d="M13.5 2.5l7 7-9.5 9.5-4 1 1-4z" fill="#CBD6E4" stroke="#0E1116" stroke-width="2" stroke-linejoin="round"/><path d="M8.6 16.4l-5.1 5.1" stroke="#8A6534" stroke-width="4.4" stroke-linecap="round"/></svg>',
+  mg:'<svg viewBox="0 0 24 24" width="21" height="21"><path d="M2 8.6h10.4v2.8h3.2V7.4H22v6.4h-6.4v1.3h-2.2l-1.2 4.7h-3l1.2-4.7H8.2v-2.7H2z" fill="#3E4757" stroke="#0E1116" stroke-width="2" stroke-linejoin="round"/><path d="M3.6 9.6h8.4" stroke="#AEBBCB" stroke-width="1.4"/></svg>',
   gun:'<svg viewBox="0 0 24 24" width="21" height="21"><path d="M2 6.5h15l4 4v2.2h-9.4l-.9 3.6-1 4.2H6.2l1-4.2.8-3.6H2z" fill="#3E4757" stroke="#0E1116" stroke-width="2" stroke-linejoin="round"/><path d="M8.2 12.7h6.4" stroke="#AEBBCB" stroke-width="1.6"/></svg>'
 };
+function ammoKey(k){ return (k==='mg')?'ammoMg':'ammo'; }
 function ammoGauge(){
-  var cap=12, n=Math.min(S.ammo,cap), cells='';
+  var k=(S.cur==='mg')?'mg':'gun', cap=12, tot=S[ammoKey(k)]||0, n=Math.min(tot,cap), cells='';
   for(var i=0;i<cap;i++) cells+='<span class="ac'+(i<n?' on':'')+'"></span>';
-  return '<div class="ammo'+(S.weapons.gun?'':' off')+'"><div class="acells">'+cells+'</div><b>'+pgv(S.ammo)+'</b></div>';
+  return '<div class="ammo'+(S.weapons[k]?'':' off')+'"><div class="acells">'+cells+'</div><b>'+pgv(tot)+'</b></div>';
 }
 function weaponPanel(){
-  var tiles=['fist','blade','gun'].map(function(k){
+  var list=['fist','blade','gun']; if(MG_ON) list.push('mg');
+  var tiles=list.map(function(k){
     var owned=!!S.weapons[k];
     return '<span class="wslot'+(S.cur===k?' on':'')+(owned?'':' locked')+'" title="'+esc(WEP[k].name)+'">'+WEPICON[k]+'</span>';
   }).join('');
-  return '<div class="wpanel"><div class="wstrip">'+tiles+'</div>'+ammoGauge()+'</div>';
+  /* the bazar sits in the same strip as the weapons: buy and switch in one place */
+  return '<div class="wpanel"><div class="wstrip">'+tiles+'</div>'+ammoGauge()+
+    '<button class="buybtn" data-act="shop">بازار · '+pgv(S.coins)+'</button></div>';
 }
 /* ---------------- the map view: paid, every time ---------------- */
 var MAPOPEN=false;
@@ -940,7 +964,6 @@ function hudHTML(){
     '<div class="rightpad">'+
       '<button class="wepbtn" data-act="wep">تبديل السلاح</button>'+
       '<button class="firebtn" data-act="fire">اضرب</button>'+
-      '<button class="buybtn" data-act="shop">بازار · '+pgv(S.coins)+'</button>'+
     '</div>'+
     '';
 }
@@ -976,14 +999,20 @@ function qHTML(){
 }
 function shopHTML(){
   var rows='';
-  ['blade','gun'].forEach(function(k){
+  var wlist=['blade','gun']; if(MG_ON) wlist.push('mg');
+  wlist.forEach(function(k){
     var w=WEP[k], owned=!!S.weapons[k], can=S.coins>=w.price;
+    var desc=(k==='blade')?'مدى قريب، ضربتين ويسقط الحارس.'
+            :(k==='gun')?'مدى بعيد في السرداب — رصاصة واحدة تكفي.'
+            :'بيرش على طول ما إنت دايس — ثلاث رصاصات في الحارس.';
     rows+='<div class="item'+(owned?' owned':'')+'"><div class="it"><span class="itico">'+WEPICON[k]+'</span>'+esc(w.name)+'</div>'+
-      '<div class="idesc">'+(k==='blade'?'مدى قريب، ضربتين ويسقط الحارس.':'مدى بعيد في السرداب — رصاصة واحدة تكفي.')+'</div>'+
+      '<div class="idesc">'+desc+'</div>'+
       (owned?'<div class="iown">معاك</div>':'<button class="buy'+(can?'':' off')+'" data-act="buy" data-k="'+k+'">'+pgv(w.price)+' عملة</button>')+'</div>';
   });
   rows+='<div class="item"><div class="it">طلقات</div><div class="idesc">'+pgv(AMMO_PACK)+' طلقة للمسدس.</div>'+
     '<button class="buy'+(S.coins>=AMMO_PRICE?'':' off')+'" data-act="buy" data-k="ammo">'+pgv(AMMO_PRICE)+' عملة</button></div>';
+  if(MG_ON&&S.weapons.mg) rows+='<div class="item"><div class="it">رصاص الرشاش</div><div class="idesc">'+pgv(MG_AMMO_PACK)+' طلقة للرشاش.</div>'+
+    '<button class="buy'+(S.coins>=MG_AMMO_PRICE?'':' off')+'" data-act="buy" data-k="mgammo">'+pgv(MG_AMMO_PRICE)+' عملة</button></div>';
   return '<div class="veil"><div class="card shop">'+
     '<div class="qhead"><span class="qtag">البازار</span><span class="qcastle">'+pgv(S.coins)+' عملة</span></div>'+
     rows+
@@ -1122,6 +1151,13 @@ function bindInput(){
   document.addEventListener('visibilitychange', function(){ if(document.hidden) clearInput(); });
   window.addEventListener('resize', function(){ resize(); });
   var u=$('ui');
+  u.addEventListener('pointerdown', function(e){
+    var fb=e.target.closest?e.target.closest('[data-act="fire"]'):null;
+    if(!fb) return;
+    HOLD=true; fire();
+  });
+  window.addEventListener('pointerup', function(){ HOLD=false; });
+  window.addEventListener('pointercancel', function(){ HOLD=false; });
   u.addEventListener('click', function(e){
     var el2=e.target.closest?e.target.closest('[data-act]'):null;
     if(!el2) return;
@@ -1174,6 +1210,7 @@ function frame(ts){
     updateGuards(dt);
     if(FRAME%6===0) syncHud();
   }
+  if(HOLD) fire();
   syncKnob();
   drawScene();
   if(FRAME%30===0 && MSG.t && performance.now()>MSG.until){ MSG.t=''; renderUI(); }
@@ -1238,7 +1275,8 @@ function nearestGuard(){
   return best;
 }
 function ownedWeapons(){
-  var out=[]; ['fist','blade','gun'].forEach(function(k){ if(S.weapons[k]) out.push(k); });
+  var out=[], list=['fist','blade','gun']; if(MG_ON) list.push('mg');
+  list.forEach(function(k){ if(S.weapons[k]) out.push(k); });
   return out;
 }
 function cycleWeapon(){
@@ -1252,8 +1290,9 @@ function fire(){
   if(now<FIRE.next) return;
   FIRE.next=now+w.rate; FIRE.anim=now; FIRE.w=S.cur;
   if(!w.melee){
-    if(S.ammo<=0){ toast('مفيش طلقات — اشتري من البازار'); sfx('no'); return; }
-    S.ammo--; sfx('shot'); FIRE.flash=now;
+    var ak=w.ammo||'ammo';
+    if((S[ak]||0)<=0){ HOLD=false; toast('مفيش طلقات — اشتري من البازار'); sfx('no'); return; }
+    S[ak]--; sfx('shot'); FIRE.flash=now;
   } else sfx('swing');
   var best=null, bd=1e9;
   for(var i=0;i<GS.length;i++){
@@ -1278,6 +1317,12 @@ function buy(kind){
   if(kind==='ammo'){
     if(S.coins<AMMO_PRICE){ toast('محتاج '+AMMO_PRICE+' عملة'); return; }
     S.coins-=AMMO_PRICE; S.ammo+=AMMO_PACK; saveGame(); sfx('buy'); toast('+'+AMMO_PACK+' طلقة'); renderUI(); return;
+  }
+  if(kind==='mg'&&!MG_ON) return;
+  if(kind==='mgammo'){
+    if(!MG_ON) return;
+    if(S.coins<MG_AMMO_PRICE){ toast('محتاج '+MG_AMMO_PRICE+' عملة'); return; }
+    S.coins-=MG_AMMO_PRICE; S.ammoMg+=MG_AMMO_PACK; saveGame(); sfx('buy'); toast('+'+MG_AMMO_PACK+' طلقة'); renderUI(); return;
   }
   var w=WEP[kind]; if(!w||S.weapons[kind]) return;
   if(S.coins<w.price){ toast('محتاج '+w.price+' عملة — جاوب سؤال'); return; }
@@ -1457,52 +1502,90 @@ function artEll(c,cx,cy,rx,ry,color){
   }
 }
 function artPistol(c){
-  var r, x, y, w;
-  /* grip first: near-black, raked down into the fist, so the hand closes over it */
-  for(r=0;r<9;r++){
-    x=34+Math.round(r*0.5); y=32+r*3;
-    apx(c,x-1,y,14,3,AP.ink);
-    apx(c,x,y,12,3,'#1E242D');
-    apx(c,x+1,y,10,1,'#2C333E');
-    apx(c,x+2,y+1,1,2,'#39424F');
+  var y,i;
+  /* The pistol from his sketch: a heavy squared block, roughly as tall as it
+     is wide, sitting on a fist that is smaller than it. Seen from behind and
+     slightly above, the top face runs away from him and draws in toward the
+     squared muzzle end, the sight nub stands on top at that end, and the back
+     of the slide with its serrations is the face nearest the eye. */
+  var y0=7, y1=33;                 /* muzzle edge (far) to rear edge (near) */
+  for(y=y0;y<=y1;y++){
+    var t=(y-y0)/(y1-y0);
+    var hw=Math.round(12+5*t), xL=33-hw, ww=hw*2;
+    apx(c,xL-1,y,ww+2,1,AP.ink);
+    apx(c,xL,y,Math.round(ww*0.40),1,AP.stlL);
+    apx(c,xL+Math.round(ww*0.40),y,Math.round(ww*0.34),1,AP.stl);
+    apx(c,xL+Math.round(ww*0.74),y,ww-Math.round(ww*0.74),1,AP.stlD);
   }
-  /* frame: a full step darker than the slide, so the parts separate */
-  boxed(c,33,27,17,8,'#4A5264');
-  apx(c,35,28,13,1,'#5E6779');
-  apx(c,35,33,13,1,AP.stlX);
-  /* trigger guard: a loop with a cleared hole and the trigger inside it */
-  cham(c,33,35,17,9,AP.ink);
-  c.clearRect(36,37,11,5);
-  apx(c,38,35,3,5,AP.ink);
-  apx(c,39,36,2,3,AP.stlD);
-  /* slide: a long bar rising to the left, the way a pistol looks from behind the gun */
-  for(r=0;r<24;r++){
-    y=30-r;
-    var tp = r>20 ? (r-20)*0.35 : 0;
-    x=42-Math.round(r*0.70)+Math.round(tp*0.5); w=9-Math.round(tp);
-    apx(c,x-1,y,w+2,1,AP.ink);
-    apx(c,x,y,w,1,AP.stl);
-    apx(c,x,y,2,1,AP.stlL);
-    apx(c,x+2,y,1,1,AP.stlD);
-    apx(c,x+w-2,y,2,1,AP.stlD);
+  /* hatching across the top face, the way he hatched the block on paper:
+     short strokes all leaning the same way */
+  for(i=0;i<5;i++){
+    var hx=24+i*3, hy=y0+5+i*5, k;
+    for(k=0;k<9;k++){
+      var xx=hx+k, yy=hy-k;
+      var hw3=Math.round(12+5*((yy-y0)/(y1-y0)));
+      if(Math.abs(xx-33)<hw3-2) apx(c,xx,yy,1,1,AP.stlD);
+    }
   }
-  /* serrations near the rear of the slide */
-  for(r=0;r<3;r++) apx(c,44-r,23+r*2,3,1,AP.stlX);
-  /* rear sight, across the rear of the slide: a block with a real notch in it */
-  apx(c,38,25,11,4,AP.ink);
-  apx(c,39,26,9,2,AP.stlL);
-  apx(c,43,26,2,3,AP.stlD);
-  /* the grip's shoulder, visible on the frame's right and running down into the hand */
-  apx(c,43,33,9,14,AP.ink);
-  apx(c,44,34,7,13,'#1E242D');
-  apx(c,45,35,5,11,'#2C333E');
-  /* the muzzle end: a squared face with a black bore */
-  apx(c,24,3,11,6,AP.ink);
-  apx(c,25,4,9,4,AP.stlD);
-  apx(c,25,4,9,1,AP.stl);
-  apx(c,27,5,5,2,'#000000');
+  /* the ejection port, cut into the right of the top face */
+  boxed(c,40,17,9,7,AP.ink);
+  apx(c,41,18,7,5,'#151A21');
+  apx(c,41,18,7,1,AP.stlX);
+  /* the squared muzzle end: a flat lip with the bore behind it, facing away */
+  apx(c,20,y0-2,27,3,AP.ink);
+  apx(c,21,y0-1,25,2,AP.stlD);
+  apx(c,21,y0-1,25,1,AP.stlL);
+  /* the sight nub on top, near the muzzle end */
+  apx(c,30,y0-6,7,5,AP.ink);
+  apx(c,31,y0-5,5,3,AP.stl);
+  apx(c,31,y0-5,5,1,AP.stlL);
+  apx(c,34,y0-5,1,3,AP.stlD);
+  /* the back of the slide nearest the eye: serrations down it */
+  apx(c,13,y1+1,41,8,AP.ink);
+  apx(c,14,y1+2,39,6,AP.stlD);
+  apx(c,14,y1+2,39,1,AP.stl);
+  for(i=0;i<7;i++) apx(c,17+i*5,y1+3,2,4,AP.ink);
+  /* the frame, and the grip running down into the fist where the hand hides it */
+  boxed(c,17,y1+9,33,7,'#2A313C');
+  apx(c,18,y1+10,31,1,AP.stlX);
+  apx(c,24,y1+16,20,6,AP.ink);
+  apx(c,25,y1+16,18,6,'#1E242D');
+  apx(c,26,y1+17,16,1,'#39424F');
 }
-/* the grip's base, drawn after the hand so it reads as held */
+/* The machine gun from his sketch: just a long barrel with a slight inward
+   rake and a receiver block at the bottom of the view. No hand, no arm. */
+function artMG(c){
+  var i;
+  var x0=44, y0=58, x1=22, y1=-32;     /* receiver end to muzzle end */
+  var len=y0-y1;
+  for(i=0;i<=len;i++){
+    var t=i/len, y=y0-i, x=Math.round(x0+(x1-x0)*t);
+    var hw=(t<0.25)? 4 : 3;            /* the far end is a touch thinner */
+    apx(c,x-hw-1,y,hw*2+2,1,AP.ink);
+    apx(c,x-hw,y,hw*2,1,AP.stl);
+    apx(c,x-hw,y,1,1,AP.stlL);
+    apx(c,x+hw-1,y,1,1,AP.stlD);
+    if(i%14===0&&i>10) apx(c,x-hw,y,hw*2,1,AP.stlD);   /* a ring every so often */
+  }
+  /* the foresight at the muzzle end */
+  apx(c,18,y1-4,7,5,AP.ink);
+  apx(c,19,y1-3,5,3,AP.stl);
+  apx(c,19,y1-3,2,3,AP.stlL);
+  /* the receiver: a dark block at the bottom of the view, squared off */
+  apx(c,26,y0-2,30,6,AP.ink);
+  apx(c,27,y0-1,28,4,AP.stlD);
+  apx(c,27,y0-1,28,1,AP.stl);
+  boxed(c,30,y0+3,22,18,'#232A34');
+  apx(c,31,y0+4,20,1,AP.stlX);
+  apx(c,31,y0+6,20,1,'#1A2029');
+  apx(c,33,y0+9,16,9,'#1B2129');
+  apx(c,34,y0+10,14,1,'#39424F');
+  /* the rear sight on the receiver, nearest the eye */
+  apx(c,32,y0-7,9,5,AP.ink);
+  apx(c,33,y0-6,7,3,AP.stl);
+  apx(c,35,y0-6,2,3,'#151A21');
+  apx(c,33,y0-6,7,1,AP.stlL);
+}
 function artGrip(c){
   boxed(c,39,52,17,26,'#20262F');
   apx(c,41,54,13,2,'#3E4757');
@@ -1597,8 +1680,14 @@ function artKnifeThrust(c){
 }
 function artFlash(c,kind){
   /* muzzle flash for the gun, a swipe for the knife */
-  if(kind==='gun'){
-    var fx=29, fy=6;
+  if(kind==='mg'){
+    var gx=22, gy=-34;
+    apx(c,gx-6,gy-7,15,5,AP.gold); apx(c,gx-3,gy-10,9,3,AP.gold);
+    apx(c,gx-10,gy-2,23,5,AP.gold); apx(c,gx-4,gy+3,11,3,AP.gold);
+    apx(c,gx-4,gy-5,9,9,AP.white); apx(c,gx-2,gy-3,5,5,AP.white);
+    apx(c,gx-14,gy-1,7,3,AP.red); apx(c,gx+9,gy-1,7,3,AP.red);
+  } else if(kind==='gun'){
+    var fx=33, fy=2;
     apx(c,fx-4,fy-6,16,5,AP.gold); apx(c,fx-2,fy-9,12,3,AP.gold);
     apx(c,fx-7,fy-2,22,5,AP.gold); apx(c,fx-2,fy+3,12,3,AP.gold);
     apx(c,fx-2,fy-4,9,9,AP.white); apx(c,fx,fy-2,5,5,AP.white);
@@ -1627,7 +1716,7 @@ function drawWeapon(){
   wctx.clearRect(0,0,W,H);
   if(VIEW!=='play'&&VIEW!=='start') return;
   var w=S.cur, now=performance.now();
-  var dur=(w==='gun')?240:((w==='blade')?330:270);
+  var dur=(w==='gun')?240:((w==='blade')?330:((w==='mg')?180:270));
   var p=(FROZEN!=null)?FROZEN:clamp((now-FIRE.anim)/dur,0,1);
   var firing=(FROZEN!=null)?(FROZEN>0&&FROZEN<0.55):(now-FIRE.anim<dur*0.55);
   var c=artCtx();
@@ -1646,6 +1735,7 @@ function drawWeapon(){
     }
     else { artKnifeHandle(c); paintFist(c,0,'rest'); artKnifeRest(c); }
   }
+  else if(w==='mg'){ kick=firing?-Math.round(5*Math.sin(Math.PI*p)):0; artMG(c); if(firing) artFlash(c,'mg'); }
   else { kick=firing?-Math.round(4*Math.sin(Math.PI*p)):0; artPistol(c); paintFist(c,18,'rest'); if(firing) artFlash(c,'gun'); }
   c.setTransform(1,0,0,1,0,0);
   /* whole-pixel scale taken from the hand's own height, so a longer blade above
