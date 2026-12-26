@@ -187,6 +187,7 @@ f{display:inline-block;direction:ltr;unicode-bidi:isolate;font-family:"Segoe UI"
 /* six to ten lessons: the list scrolls inside the card, the play button stays put */
 .lessonpick{max-height:min(44dvh,330px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 2px 4px}
 .veil>.start{margin:auto}
+.hq{font-size:11px;font-weight:700;background:var(--paper);border:2.5px solid var(--ink);border-radius:999px;padding:1px 7px;color:var(--ink);white-space:nowrap}
 
 </style>
 </head>
@@ -324,7 +325,7 @@ var MAP=[
 "###################"
 ];
 var MW=MAP[0].length, MH=MAP.length;
-var DOORS=[], START={x:1.5,y:1.5}, EXIT={x:1.5,y:1.5}, START_A=0, BUILD='15';
+var DOORS=[], START={x:1.5,y:1.5}, EXIT={x:1.5,y:1.5}, START_A=0, BUILD='16';
 (function(){
   for(var y=0;y<MH;y++) for(var x=0;x<MW;x++){
     if(MAP[y][x]==='D') DOORS.push({x:x,y:y,id:DOORS.length});
@@ -389,7 +390,7 @@ function syncKnob(){
 }
 
 /* ---------------- state ---------------- */
-var S={opened:{}, health:5, alarm:0, wrongs:0, catches:0, t0:0, doorsOpened:0,
+var S={opened:{}, health:5, alarm:0, wrongs:0, catches:0, t0:0, doorsOpened:0, dprog:{},
   coins:0, weapons:{fist:1,blade:0,gun:0,mg:0}, cur:'fist', ammo:0, ammoMg:0, kills:0, lesson:0};
 var P={x:START.x,y:START.y,a:0,vx:0,vy:0};
 var GS=[], MSG={t:'',until:0}, VIEW='start', PAUSED=true, Q=null, FRAME=0, T0=0;
@@ -402,18 +403,20 @@ var KEY={}, SHOP=false;
 var SAVEKEY='maze:v1';
 
 function saveGame(){ try{ localStorage.setItem(SAVEKEY, JSON.stringify({opened:S.opened,doorsOpened:S.doorsOpened,
-  coins:S.coins,weapons:S.weapons,cur:S.cur,ammo:S.ammo,ammoMg:S.ammoMg,kills:S.kills,lesson:S.lesson})); }catch(e){} }
+  coins:S.coins,weapons:S.weapons,cur:S.cur,ammo:S.ammo,ammoMg:S.ammoMg,kills:S.kills,lesson:S.lesson,dprog:S.dprog})); }catch(e){} }
 function loadSave(){
   try{ var d=JSON.parse(localStorage.getItem(SAVEKEY)||'null');
     if(d&&d.opened){ S.opened=d.opened; S.doorsOpened=d.doorsOpened||0; }
     if(d&&d.weapons){ S.coins=d.coins||0; S.weapons=d.weapons; S.cur=d.cur||'fist'; S.ammo=d.ammo||0; S.ammoMg=d.ammoMg||0; S.kills=d.kills||0; }
     if(d&&typeof d.lesson==='number') S.lesson=d.lesson;
+    if(d&&d.dprog) S.dprog=d.dprog;
   }catch(e){}
 }
 function resetLevel(keepDoors){
   P.x=START.x; P.y=START.y; P.a=START_A;
   S.health=5; S.alarm=0; S.wrongs=0; S.catches=0; S.t0=performance.now();
-  if(!keepDoors){ S.opened={}; S.doorsOpened=0; S.qoff=Math.floor(Math.random()*Math.max(1,packQuestions().length)); saveGame(); }
+  if(!keepDoors){ S.opened={}; S.doorsOpened=0; S.dprog={}; S.tries={};
+    S.qoff=Math.floor(Math.random()*Math.max(1,packQuestions().length)); saveGame(); }
   spawnGuards(); VIEW='play'; PAUSED=false; Q=null; SHOP=false; MAPOPEN=false; FIRE.next=0;
 }
 function spawnGuards(){
@@ -503,18 +506,20 @@ function packQuestions(){
   });
   return out;
 }
-function doorQuestion(doorId, tries){
-  /* each door gets its own share of the lesson, so two doors never ask the same
-     question in one run; the start point rotates every run, so the questions a
-     short run does not reach are asked on the next one. A wrong answer moves the
-     door on to its next question after the twin. */
-  var qs=packQuestions();
-  if(!qs.length) return null;
-  var pool=[], i;
+function doorPool(doorId){
+  /* each door owns its own share of the lesson: question 1 to door 1, 2 to door
+     2, and so on. The door stays shut until every question in its share has been
+     answered, so one run asks the whole lesson. */
+  var qs=packQuestions(), pool=[], i;
   for(i=0;i<qs.length;i++) if(i%4===doorId) pool.push(qs[i]);
-  if(!pool.length) pool=qs;
+  return pool.length?pool:qs;
+}
+function doorDone(doorId){ return (S.dprog&&S.dprog[doorId])||0; }
+function doorQuestion(doorId, tries){
+  var pool=doorPool(doorId);
+  if(!pool.length) return null;
   var off=(S.qoff||0)%pool.length;
-  var step=Math.floor((tries||0)/2);
+  var step=doorDone(doorId)+Math.floor((tries||0)/2);
   return pool[(off+step)%pool.length];
 }
 function openQuestion(door){
@@ -530,14 +535,23 @@ function answerQ(origIdx){
   var o=Q.q.options[origIdx]; if(!o) return;
   Q.picked=origIdx; Q.revealed=true;
   if(o.ok){
-    S.opened[Q.door.id]=1; S.doorsOpened++;
+    S.dprog=S.dprog||{};
+    var pool=doorPool(Q.door.id);
+    var done=doorDone(Q.door.id)+1;
+    S.dprog[Q.door.id]=done;
+    S.tries=S.tries||{}; S.tries[Q.door.id]=0;
     S.coins+=COIN_PER_ANSWER;
     S.ammo+=AMMO_PER_ANSWER;      /* the questions are what feed the gun */
     S.alarm=Math.max(0,S.alarm-10);
     var near=nearestGuard();
     if(near){ near.down=true; S.kills++; Q.freeKill=true; }
-    saveGame(); sfx('door'); sfx('ok');
-    Q.won=true;
+    Q.done=done; Q.total=pool.length;
+    if(done>=pool.length){
+      S.opened[Q.door.id]=1; S.doorsOpened++;
+      saveGame(); sfx('door'); sfx('ok'); Q.won=true;
+    } else {
+      saveGame(); sfx('ok'); Q.won=false; Q.more=pool.length-done;
+    }
   } else {
     S.wrongs++; S.tries=S.tries||{}; S.tries[Q.door.id]=(S.tries[Q.door.id]||0)+1;
     S.alarm=Math.min(100,S.alarm+35); sfx('no'); setTimeout(function(){ sfx('alarm'); },260);
@@ -1160,7 +1174,9 @@ function openMap(){
 function closeMap(){ MAPOPEN=false; PAUSED=false; renderUI(); }
 
 function doorBannerHTML(){
-  return '<button class="doorbanner" data-act="open"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="8" cy="8" r="4.2" fill="none" stroke="#0E1116" stroke-width="2.4"/><path d="M11.2 11.2l8 8M16.4 16.4l3.2-3.2M13.4 13.4l3.2-3.2" stroke="#0E1116" stroke-width="2.4" stroke-linecap="round"/></svg><span>جاوب عشان تحصل على المفتاح</span></button>';
+  var d=facingDoor(), n=d?doorPool(d.id).length:0, k=d?doorDone(d.id):0;
+  var lbl=(d&&k)?('فاضل '+pgv(n-k)+' سؤال في الباب ده'):'جاوب عشان تحصل على المفتاح';
+  return '<button class="doorbanner" data-act="open"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="8" cy="8" r="4.2" fill="none" stroke="#0E1116" stroke-width="2.4"/><path d="M11.2 11.2l8 8M16.4 16.4l3.2-3.2M13.4 13.4l3.2-3.2" stroke="#0E1116" stroke-width="2.4" stroke-linecap="round"/></svg><span>'+lbl+'</span></button>';
 }
 function setBanner(on){
   var u=$('ui'); if(!u) return;
@@ -1176,6 +1192,7 @@ function hudHTML(){
     '<div class="hpower"><i style="width:'+Math.round(S.health/HP_MAX*100)+'%"></i></div>'+
     '<div class="hcoin">'+pgv(S.coins)+'</div>'+
     '<div class="hdoor">أبواب '+pgv(S.doorsOpened+' / '+DOORS.length)+'</div>'+
+    '<div class="hq">أسئلة '+pgv((function(){var n=0;for(var k in S.dprog) if(S.dprog[k]) n+=S.dprog[k]; return n;})()+' / '+packQuestions().length)+'</div>'+
     '<div class="halarm"><i style="width:'+Math.round(S.alarm)+'%"></i><span>إنذار</span></div>'+
     '<button class="hicon" data-act="snd" aria-label="الصوت">'+sndIcon()+'</button>'+
     '</div>'+
@@ -1207,18 +1224,18 @@ function qHTML(){
     var st=Q.q.study||{}, pg=st.page||Q.item.pages||'';
     var book=(pg||st.section)?'<div class="book">راجع في الكتاب: '+(pg?'<b>ص '+pgv(pg)+'</b> ':'')+(st.section?rich(st.section):'')+'</div>':'';
     fb = chosen.ok
-      ? '<div class="fb ok"><div class="hd">صح — الباب اتفتح</div>'+
+      ? '<div class="fb ok"><div class="hd">'+(Q.won?'صح — الباب اتفتح':'صح — فاضل '+pgv(Q.more)+' سؤال في الباب ده')+'</div>'+
         '<div class="why"><b>ليه؟</b> '+rich(Q.q.why)+'</div>'+book+
-        '<button class="big" data-act="cont">ادخل</button></div>'
+        '<button class="big" data-act="cont">'+(Q.won?'ادخل':'كمّل')+'</button></div>'
       : '<div class="fb no"><div class="hd">مش دي — الإنذار اشتغل</div>'+
         '<div class="mis"><b>اللي اخترته معناه:</b> '+rich(chosen.why||'')+'</div>'+
         '<div class="why"><b>الصح: '+rich(right.t)+'</b><br>'+rich(Q.q.why)+'</div>'+book+
         '<button class="big" data-act="cont">جرّب تاني</button></div>';
   }
   return '<div class="veil"><div class="qcard'+(Q.revealed?' revealed':'')+'">'+
-    '<div class="qhead"><span class="qtag">باب مقفول</span><span class="qcastle">'+esc(Q.item.region||'')+'</span></div>'+
+    '<div class="qhead"><span class="qtag">'+(function(){var d=doorDone(Q.door.id), n=doorPool(Q.door.id).length; return 'سؤال '+pgv(Math.min(d+1,n))+' من '+pgv(n)+' في الباب ده';})()+'</span><span class="qcastle">'+esc(Q.item.region||'')+'</span></div>'+
     '<div class="stem">'+rich(Q.q.stem)+'</div>'+opts+fb+
-    (Q.revealed?'':'<div class="qtip">الإجابة الصح بتفتح الباب · الغلط بيعلّي الإنذار</div>')+
+    (Q.revealed?'':'<div class="qtip">الباب بيفتح لما كل أسئلته تتجاوب · الغلط بيعلّي الإنذار</div>')+
   '</div></div>';
 }
 function shopHTML(){
@@ -1432,7 +1449,7 @@ function bindInput(){
 }
 
 /* ---------------- loop ---------------- */
-var lastT=0, hudCache={hp:-1,doors:-1,alarm:-1,door:undefined};
+var lastT=0, hudCache={hp:-1,doors:-1,alarm:-1,door:undefined,q:-1};
 function syncHud(){
   var u=$('ui'); if(!u) return;
   var bar=u.querySelector('.halarm i');
@@ -1441,6 +1458,11 @@ function syncHud(){
     hudCache.hp=S.health;
     var hh=u.querySelector('.hpower i');
     if(hh) hh.style.width=Math.round(S.health/HP_MAX*100)+'%';
+  }
+  var qn=0; for(var kk in S.dprog) if(S.dprog[kk]) qn+=S.dprog[kk];
+  if(hudCache.q!==qn){
+    hudCache.q=qn;
+    var hq=u.querySelector('.hq'); if(hq) hq.innerHTML='أسئلة '+pgv(qn+' / '+packQuestions().length);
   }
   if(hudCache.doors!==S.doorsOpened){
     hudCache.doors=S.doorsOpened;
