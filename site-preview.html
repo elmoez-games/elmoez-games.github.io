@@ -49,7 +49,7 @@
   .tabs{display:flex;flex-direction:column;gap:12px;margin:6px 0 22px}
   .tab{
     position:relative;display:flex;align-items:center;gap:14px;
-    min-height:86px;padding:12px 20px;text-decoration:none;color:#fff;
+    min-height:92px;padding:12px 20px;text-decoration:none;color:#fff;
     isolation:isolate;
   }
   .tab::before{
@@ -57,7 +57,7 @@
     background:
       linear-gradient(180deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.06) 42%, rgba(0,0,0,.18) 100%),
       linear-gradient(160deg, var(--c1) 0%, var(--c2) 100%);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -2px 0 rgba(0,0,0,.35), 0 10px 22px rgba(0,0,0,.45);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -2px 0 rgba(0,0,0,.35), 0 12px 26px rgba(0,0,0,.50), 0 0 22px var(--glow);
   }
   .tab::after{
     content:"";position:absolute;inset:0;z-index:-1;opacity:.5;
@@ -81,18 +81,18 @@
   }
   .tab__badge svg{width:27px;height:27px}
   .tab__txt{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:1}
-  .tab__name{font-size:24px;font-weight:900;letter-spacing:-.3px;text-shadow:0 2px 0 rgba(0,0,0,.28)}
+  .tab__name{font-size:26px;font-weight:900;letter-spacing:-.3px;text-shadow:0 2px 0 rgba(0,0,0,.28)}
   .tab__desc{font-size:12.5px;font-weight:700;color:rgba(255,255,255,.92);opacity:.95}
   .tab__chev{
-    font-family:"Anton",sans-serif;font-size:13px;letter-spacing:1px;
-    padding:4px 8px;border-radius:4px;background:rgba(0,0,0,.28);
-    border:1px solid rgba(255,255,255,.35);
+    width:26px;height:26px;flex:0 0 26px;display:grid;place-items:center;border-radius:6px;
+    background:rgba(0,0,0,.30);border:1px solid rgba(255,255,255,.40);
   }
-  .t-red{--c1:var(--red);--c2:var(--red2)}
-  .t-blue{--c1:var(--blue);--c2:var(--blue2)}
-  .t-yellow{--c1:var(--yellow);--c2:var(--yellow2)}
-  .t-green{--c1:var(--green);--c2:var(--green2)}
-  .t-pink{--c1:var(--pink);--c2:var(--pink2)}
+  .tab__chev svg{width:14px;height:14px}
+  .t-red{--c1:var(--red);--c2:var(--red2);--glow:rgba(228,0,43,.28)}
+  .t-blue{--c1:var(--blue);--c2:var(--blue2);--glow:rgba(10,95,214,.30)}
+  .t-yellow{--c1:var(--yellow);--c2:var(--yellow2);--glow:rgba(255,196,0,.26)}
+  .t-green{--c1:var(--green);--c2:var(--green2);--glow:rgba(15,157,88,.28)}
+  .t-pink{--c1:var(--pink);--c2:var(--pink2);--glow:rgba(255,45,122,.28)}
 
   /* ---------- section ---------- */
   .sec{margin:26px 0 10px}
@@ -100,7 +100,18 @@
   .sec__head h2{margin:0;font-size:19px;font-weight:900}
   .sec__head span{font-size:12px;color:#9fb0d0;font-weight:700}
 
-  .grades{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .grades{display:flex;justify-content:center;gap:22px;margin:4px 0 20px}
+  .gcap{text-align:center;font-size:10.5px;font-weight:800;color:#8fa0c4;letter-spacing:.4px;margin:0 0 8px}
+  .gcirc{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:#fff}
+  .gcirc b{
+    width:84px;height:84px;border-radius:50%;display:grid;place-items:center;
+    font-family:"Anton",sans-serif;font-weight:400;font-size:34px;line-height:1;color:#0b1020;
+    background:radial-gradient(circle at 34% 24%, #ffffff 0%, #e8eefc 26%, var(--c1) 62%, var(--c2) 100%);
+    border:2px solid rgba(255,255,255,.9);
+    box-shadow: inset 0 -8px 14px rgba(0,0,0,.30), 0 10px 22px rgba(0,0,0,.45), 0 0 20px var(--glow);
+  }
+  .gcirc small{margin-top:7px;font-size:10.5px;font-weight:800;color:#a9b8d6;text-align:center}
+  .gcirc:active b{transform:translateY(1px)}
   .grade{
     position:relative;text-decoration:none;color:#fff;padding:14px 8px 12px;text-align:center;
     background:linear-gradient(180deg,#1a2748 0%,#0d152a 100%);
@@ -177,43 +188,36 @@
 
   <!-- ============ HOME ============ -->
   <section class="view on" id="v-home">
+    <p class="gcap">اختر صفك</p>
+    <div class="grades">
+      <a class="gcirc g10" href="#/materials"><b>10</b><small>ماث · ميكانيكا</small></a>
+      <a class="gcirc g11" href="#/materials"><b>11</b><small>ماث · ميكانيكا</small></a>
+      <a class="gcirc g12" href="#/materials"><b>12</b><small>ماث · إحصاء</small></a>
+    </div>
     <nav class="tabs">
       <a class="tab t-red" href="#/materials">
         <span class="tab__badge"><svg viewBox="0 0 24 24" fill="none" stroke="#e4002b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 10v10h14V10"/><path d="M9.5 20v-6h5v6"/></svg></span>
-        <span class="tab__txt"><span class="tab__name">المواد</span><span class="tab__desc">كل ملفات الشرح والامتحانات مرتبة بالدرس</span></span>
-        <span class="tab__chev">‹</span>
+        <span class="tab__txt"><span class="tab__name">المواد</span><span class="tab__desc">ملفات الشرح والامتحانات بالدرس</span></span>
       </a>
       <a class="tab t-blue" href="#/videos">
         <span class="tab__badge"><svg viewBox="0 0 24 24" fill="#0a5fd6"><path d="M8 5v14l11-7z"/></svg></span>
-        <span class="tab__txt"><span class="tab__name">فيديوهات</span><span class="tab__desc">الوحدة الأولى كاملة بالفيديو مع حل امتحانات</span></span>
-        <span class="tab__chev">‹</span>
+        <span class="tab__txt"><span class="tab__name">فيديوهات</span><span class="tab__desc">الوحدة الأولى كاملة بالفيديو</span></span>
       </a>
       <a class="tab t-yellow" href="#/subscribe">
         <span class="tab__badge"><svg viewBox="0 0 24 24" fill="none" stroke="#a86f00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/><path d="M6.5 14.5h4"/></svg></span>
-        <span class="tab__txt"><span class="tab__name">اشترك</span><span class="tab__desc">الاشتراك يفتح 6 فبراير — سجّل اهتمامك الآن</span></span>
-        <span class="tab__chev">‹</span>
+        <span class="tab__txt"><span class="tab__name">اشترك</span><span class="tab__desc">يفتح 6 فبراير — سجّل اهتمامك</span></span>
       </a>
       <a class="tab t-green" href="#/revision">
         <span class="tab__badge"><svg viewBox="0 0 24 24" fill="none" stroke="#0f9d58" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h11a2.5 2.5 0 0 1 2.5 2.5v10H6.5A2.5 2.5 0 0 1 4 15.5z"/><path d="M8 9h6M8 12.5h4"/></svg></span>
-        <span class="tab__txt"><span class="tab__name">مراجعة</span><span class="tab__desc">مراجعة الترم الأول مجانًا قبل امتحانات يناير</span></span>
-        <span class="tab__chev">‹</span>
+        <span class="tab__txt"><span class="tab__name">مراجعة</span><span class="tab__desc">مراجعة الترم الأول مجانًا</span></span>
       </a>
       <a class="tab t-pink" href="#/about">
         <span class="tab__badge"><svg viewBox="0 0 24 24" fill="none" stroke="#ff2d7a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4S18.1 16.4 19.5 20"/></svg></span>
-        <span class="tab__txt"><span class="tab__name">عني</span><span class="tab__desc">خبرة 30 سنة في تدريس الرياضيات والإحصاء</span></span>
-        <span class="tab__chev">‹</span>
+        <span class="tab__txt"><span class="tab__name">عني</span><span class="tab__desc">خبرة 30 سنة في تدريس الرياضيات</span></span>
       </a>
     </nav>
 
-    <div class="sec">
-      <div class="sec__head"><h2>المواد الدراسية</h2><span>اختر صفك</span></div>
-      <div class="grades">
-        <a class="grade g10" href="#/materials"><b>10</b><small>ماث · ميكانيكا</small></a>
-        <a class="grade g11" href="#/materials"><b>11</b><small>ماث · ميكانيكا</small></a>
-        <a class="grade g12" href="#/materials"><b>12</b><small>ماث · إحصاء</small></a>
-      </div>
-      <div class="strip">⚡ امتحانات الترم الأول 9–21 يناير · مراجعة الصف العاشر مجانية الآن</div>
-    </div>
+    <div class="strip" style="margin-top:14px">⚡ امتحانات الترم الأول 9–21 يناير · مراجعة الصف العاشر مجانية الآن</div>
 
     <div class="foot">Math with Mr. Elmoez · نموذج تصميم — المحتوى تجريبي</div>
   </section>
